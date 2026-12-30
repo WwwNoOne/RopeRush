@@ -6,6 +6,7 @@ local ink = Color3.fromRGB(18, 31, 54)
 local gold = Color3.fromRGB(255, 185, 69)
 local pale = Color3.fromRGB(160, 178, 191)
 local white = Color3.new(1, 1, 1)
+local KEYS = { [10] = "0", [11] = "-" } -- Teclas que no coinciden con su ranura.
 local NOTICE = 1.8 -- Segundos que se muestra el contenido de un paquete.
 
 return function(gui, context)
@@ -82,7 +83,7 @@ return function(gui, context)
 			if id then
 				local active = id == current
 				local ammo = Arsenal.ammo(character, id)
-				local label = `{index}  {Config.Weapons[id].Label}`
+				local label = `{KEYS[index] or index}  {Config.Weapons[id].Label}`
 				slot.button.Text = ammo and `{label} ×{ammo}` or label
 				slot.button.BackgroundTransparency = active and 0.1 or 0.5
 				slot.button.TextColor3 = active and white or pale

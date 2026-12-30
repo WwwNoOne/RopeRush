@@ -16,6 +16,30 @@ Historial del proyecto, con lo más reciente arriba. No se reescriben entradas a
 
 ---
 
+## 30/12/2026 — Mina flotante, racimo, bananas y francotirador (Claude Code)
+
+**Implementado:**
+- `FloatMine` («Mina flotante»): avanza 28 studs y se queda en el aire. Salta cuando un rival llega a 8 studs. Tres por jugador, 45 s.
+- `Cluster` («Racimo»): la explosión inicial daña y rompe el mapa. Suelta ocho trozos que solo dañan.
+- `Chiquita` («Bananas»): la apertura no hace nada. Suelta cinco bananas de 75 de daño, y cada una rompe el mapa.
+- `Sniper` («Francotirador»): mata de un tiro, recarga de 3 s y zoom fuerte con el ratón frenado en proporción. Hay que apuntar 0,5 s; soltar antes cancela. Los demás ven el láser (`Effects/Laser.luau`), cuya dirección publica el servidor en `WeaponAim`.
+- `Fragments` en `Config/Combat.luau` permite que cualquier arma suelte trozos. `Mine.Float` hace flotar una mina.
+- Las cuatro salen en paquetes y ocupan las ranuras 8, 9, 0 y - de las pruebas libres.
+
+**Decisiones del usuario:** hacer esta tanda. Racimo, bananas y mina flotante siguen su descripción. El tiempo de apuntado, el láser visible y los valores son de Claude Code, por validar.
+
+**Errores y soluciones:** trozos y bananas acababan a 50 studs y casi no acertaban → salían demasiado rápido → se bajó su velocidad; ahora se abren entre 17 y 23 studs.
+
+**Probado** en Studio con dos clientes locales:
+- Daño a un rival a 6, 14 y 22 studs de la explosión: racimo 29–63, 0–20 y 0–10; bananas 41–86, 19–84 y 0–23.
+- Sobre un techo destruible de 60×36: el racimo abre un solo hueco aunque sus ocho trozos caigan encima; las cuatro bananas que cayeron en él abrieron más del triple de superficie, y la apertura inicial no rompió nada.
+- La mina flotante se queda quieta y salta con el rival.
+- Francotirador con ratón: mata de un tiro, cancela si se suelta pronto y respeta la recarga. El rival ve el láser. El campo visual y el ratón vuelven a su valor.
+- Las bananas predichas no se duplican en el cliente.
+- StyLua, Selene y Rojo.
+
+**Pendiente:** equilibrio en una ronda real, latencia, táctil y mando; el zoom no frena la cámara en esos dos. Modelos y sonidos provisionales.
+
 ## 30/12/2026 — Misil roto, bazuca, cañón de mano y mina (Claude Code)
 
 **Implementado:**

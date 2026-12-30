@@ -13,5 +13,9 @@ return {
 		Bazooka = 2,
 		HandCannon = 6,
 		Mine = 3,
+		FloatMine = 3,
+		Cluster = 2,
+		Chiquita = 1,
+		Sniper = 3,
 	},
 }

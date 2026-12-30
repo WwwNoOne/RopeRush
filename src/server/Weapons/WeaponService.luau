@@ -91,6 +91,54 @@ local MODELS = {
 			Color = Color3.fromRGB(255, 70, 50),
 		},
 	},
+	FloatMine = {
+		Body = {
+			Size = Vector3.new(1.4, 1.4, 1.4),
+			Offset = Vector3.new(0, -0.8, 0),
+			Color = Color3.fromRGB(58, 62, 74),
+		},
+		Muzzle = {
+			Size = Vector3.new(0.5, 0.35, 0.5),
+			Offset = Vector3.new(0, -1.6, 0),
+			Color = Color3.fromRGB(255, 70, 50),
+		},
+	},
+	Cluster = {
+		Body = {
+			Size = Vector3.new(1.1, 1.1, 1.1),
+			Offset = Vector3.new(0, -0.6, 0),
+			Color = Color3.fromRGB(120, 78, 150),
+		},
+		Muzzle = {
+			Size = Vector3.new(0.4, 0.3, 0.4),
+			Offset = Vector3.new(0, -1.2, 0),
+			Color = Color3.fromRGB(255, 190, 90),
+		},
+	},
+	Chiquita = {
+		Body = {
+			Size = Vector3.new(1.2, 1.3, 0.8),
+			Offset = Vector3.new(0, -0.7, 0),
+			Color = Color3.fromRGB(240, 205, 60),
+		},
+		Muzzle = {
+			Size = Vector3.new(0.35, 0.4, 0.35),
+			Offset = Vector3.new(0, -1.4, 0),
+			Color = Color3.fromRGB(110, 80, 40),
+		},
+	},
+	Sniper = {
+		Body = {
+			Size = Vector3.new(0.45, 3.4, 0.6),
+			Offset = Vector3.new(0.2, -0.4, 0),
+			Color = Color3.fromRGB(60, 74, 62),
+		},
+		Muzzle = {
+			Size = Vector3.new(0.3, 1.4, 0.3),
+			Offset = Vector3.new(0.2, -2.7, 0),
+			Color = Color3.fromRGB(36, 40, 48),
+		},
+	},
 	Pulse = {
 		Body = {
 			Size = Vector3.new(0.52, 1.32, 0.52),
@@ -192,6 +240,26 @@ end
 -- Arma visible de cada personaje.
 local visible = setmetatable({}, { __mode = "k" })
 
+-- El láser del francotirador lo ven los demás. Su dirección solo la conoce el servidor.
+local AIM_RATE = 0.05
+local aimedAt = setmetatable({}, { __mode = "k" })
+local function publishAim(player, character)
+	local weapon = Config.Weapons[character:GetAttribute("WeaponPrepared")]
+	if not weapon or not weapon.Laser then
+		if character:GetAttribute("WeaponAim") then
+			character:SetAttribute("WeaponAim", nil)
+		end
+		return
+	end
+	local now = time()
+	local context = player:FindFirstChild("GameplayContext")
+	local sight = context and context:FindFirstChild("WeaponDirection")
+	if sight and now - (aimedAt[character] or 0) >= AIM_RATE then
+		aimedAt[character] = now
+		character:SetAttribute("WeaponAim", sight:GetState())
+	end
+end
+
 -- Consume una vez cada disparo aceptado por la simulación autoritativa.
 -- Las predicciones y resimulaciones del cliente nunca aplican daño.
 local function resolveShots()
@@ -202,6 +270,9 @@ local function resolveShots()
 		if weaponId and visible[character] ~= weaponId then
 			visible[character] = weaponId
 			WeaponModel.show(character)
+		end
+		if weaponId then
+			publishAim(player, character)
 		end
 		local shotAt = root and character:GetAttribute("WeaponShotAt")
 		if shotAt and shotAt ~= character:GetAttribute("WeaponResolvedAt") then

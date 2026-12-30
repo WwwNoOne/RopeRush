@@ -5,7 +5,13 @@ local Combat = require(game.ReplicatedStorage.Shared.Config.Combat)
 local WeaponPath = require(game.ReplicatedStorage.Shared.WeaponPath)
 local alert = Color3.fromRGB(255, 70, 50)
 local safe = Color3.fromRGB(80, 230, 130)
-local calm = { Grenade = Color3.fromRGB(74, 112, 66), Mine = Color3.fromRGB(58, 62, 74) }
+local calm = {
+	Grenade = Color3.fromRGB(74, 112, 66),
+	Cluster = Color3.fromRGB(120, 78, 150),
+	Chiquita = Color3.fromRGB(240, 205, 60),
+	Mine = Color3.fromRGB(58, 62, 74),
+	FloatMine = Color3.fromRGB(58, 62, 74),
+}
 
 local function light(item, color)
 	item.Color = color or calm[item:GetAttribute("Weapon")] or item.Color

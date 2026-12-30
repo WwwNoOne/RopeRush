@@ -145,7 +145,7 @@ Las armas que matan de un golpe entran en el juego: unas exigen precisión y otr
 | Shotgun (hecha) | Los proyectiles salen juntos y se dispersan con la distancia. |
 | Gun, Machine Gun, Uzi | Balas débiles con distinta cadencia y recarga. |
 | Gatling Gun | Minigun: muchas balas en una ráfaga larga. |
-| Sniper Rifle | Mata de un tiro. Láser de puntería. |
+| Sniper Rifle (hecha) | Mata de un tiro. Láser de puntería. |
 | Hand Cannon (hecha) | Una bala fuerte con mucho retroceso. |
 | Snow Cannon | Hand Cannon de bolas de nieve, con menos retroceso. |
 | Laser | Rayo que quema y atraviesa obstáculos. |
@@ -155,9 +155,9 @@ Las armas que matan de un golpe entran en el juego: unas exigen precisión y otr
 | Grenade (hecha) | Rebota y explota a los 3 s. |
 | Dynamite | Explosión media a corta distancia. |
 | Mine (hecha) | Se activa en el suelo y explota al pisarla. |
-| Floating Mine | Bomba que se queda flotando en el aire. |
-| Cluster Bomb | Granada de racimo. Solo la explosión inicial rompe el mapa; los trozos no. |
-| Chiquita Bomb | Racimo de bananas. La explosión inicial solo las dispersa; cada banana hace mucho daño y rompe el mapa. |
+| Floating Mine (hecha) | Bomba que se queda flotando en el aire. |
+| Cluster Bomb (hecha) | Granada de racimo. Solo la explosión inicial rompe el mapa; los trozos no. |
+| Chiquita Bomb (hecha) | Racimo de bananas. La explosión inicial solo las dispersa; cada banana hace mucho daño y rompe el mapa. |
 | Bomber | Suelta bombas en línea recta. |
 | Nuclear Bomb | Arrasa casi todo el mapa. |
 | Napalm | Al poco de lanzarlo esparce llamas. |

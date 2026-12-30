@@ -1,7 +1,9 @@
 local RunService = game:GetService("RunService")
 local Players = game:GetService("Players")
+local Input = game:GetService("UserInputService")
 local Config = require(game.ReplicatedStorage.Shared.Config.Combat)
 local weaponZoom = 0
+local SCOPE = 15 -- Desde este zoom, el ratón se frena en proporción.
 local aqua = Color3.fromRGB(57, 242, 233)
 local white = Color3.fromRGB(226, 255, 252)
 
@@ -105,6 +107,7 @@ local function setup(player, character)
 			camera.FieldOfView = baseFov
 		end
 		lastFov = nil
+		Input.MouseDeltaSensitivity = 1
 	end
 	local connection = RunService.RenderStepped:Connect(function(dt)
 		local anchor = root:GetAttribute("RushAnchor")
@@ -170,6 +173,13 @@ local function setup(player, character)
 		local blend = weaponZoom > 0 and 1 - math.exp(-dt * Config.Feedback.ZoomResponse) or alpha
 		camera.FieldOfView += (targetFov - camera.FieldOfView) * blend
 		lastFov = camera.FieldOfView
+		Input.MouseDeltaSensitivity = weaponZoom > SCOPE
+				and math.clamp(
+					math.tan(math.rad(lastFov / 2)) / math.tan(math.rad(baseFov / 2)),
+					0.1,
+					1
+				)
+			or 1
 	end)
 	character.AncestryChanged:Connect(function()
 		if character:IsDescendantOf(workspace) then

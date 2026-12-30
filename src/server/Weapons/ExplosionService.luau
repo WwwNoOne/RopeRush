@@ -14,6 +14,9 @@ end
 
 local function hurt(owner, weapon, position)
 	local blast = weapon.Explosion
+	if blast.Damage == 0 then
+		return
+	end
 	local shooter = owner and owner.Character
 	local seen = {}
 	local confirmed = false

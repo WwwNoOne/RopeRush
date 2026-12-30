@@ -83,6 +83,13 @@ local function grenadeModel()
 	return part
 end
 
+local function ballModel(name, size, color)
+	local part = body(name, Vector3.one * size, color)
+	part.Shape = Enum.PartType.Ball
+	trail(part, Vector3.zero, size * 0.3, 0.2, color:Lerp(Color3.new(1, 1, 1), 0.5), color)
+	return part
+end
+
 local function mineModel()
 	local part = body("Mine", Vector3.new(FLAT * 2, 2.2, 2.2), Color3.fromRGB(58, 62, 74))
 	part.Shape = Enum.PartType.Cylinder
@@ -94,6 +101,11 @@ local models = {
 	Bazooka = rocketModel(Vector3.new(1.3, 1.3, 3.6), Color3.fromRGB(78, 104, 66)),
 	Grenade = grenadeModel(),
 	Mine = mineModel(),
+	FloatMine = ballModel("FloatMine", 2.4, Color3.fromRGB(58, 62, 74)),
+	Cluster = ballModel("Cluster", RADIUS * 2, Color3.fromRGB(120, 78, 150)),
+	ClusterShard = ballModel("ClusterShard", 0.6, Color3.fromRGB(255, 190, 90)),
+	Chiquita = ballModel("Chiquita", RADIUS * 2.4, Color3.fromRGB(240, 205, 60)),
+	Banana = rocketModel(Vector3.new(0.6, 0.6, 1.8), Color3.fromRGB(250, 215, 60)),
 }
 
 -- Cada jugador mantiene un número limitado de minas: la nueva retira la más antigua.
@@ -117,7 +129,7 @@ local function makeRoom(folder, player, weaponId, weapon)
 	end
 end
 
-local function create(player, character, root, weaponId, direction, index)
+local function create(player, weaponId, origin, velocity, shot)
 	local folder = workspace:FindFirstChild(FOLDER)
 	local model = models[weaponId]
 	if not folder or not model then
@@ -128,17 +140,18 @@ local function create(player, character, root, weaponId, direction, index)
 		makeRoom(folder, player, weaponId, weapon)
 	end
 	local item = model:Clone()
-	item.CFrame = CFrame.lookAlong(root.Position + MUZZLE, direction)
+	item.CFrame = CFrame.lookAlong(origin, velocity.Unit)
 	item:SetAttribute("Owner", player.UserId)
-	item:SetAttribute("Shot", character:GetAttribute("WeaponShots") * 10 + index)
+	item:SetAttribute("Shot", shot)
 	item:SetAttribute("Weapon", weaponId)
-	item:SetAttribute("Velocity", direction * weapon.Speed)
+	item:SetAttribute("Velocity", velocity)
 	if weapon.Fuse then
 		item:SetAttribute("Normal", UP)
 		item:SetAttribute("ExplodeAt", time() + weapon.Fuse)
 	elseif weapon.Mine then
 		item:SetAttribute("ExpireAt", time() + weapon.Mine.Life)
-	else
+	end
+	if not weapon.Fuse then
 		item:SetAttribute("Left", weapon.Range)
 	end
 	item.Parent = folder
@@ -150,7 +163,20 @@ function Projectiles.launch(player, character, root, weaponId, direction)
 	local weapon = Config.Weapons[weaponId]
 	local shot = character:GetAttribute("WeaponShots")
 	for index, aim in WeaponPath.scatter(direction, weapon, player.UserId + shot) do
-		create(player, character, root, weaponId, aim, index)
+		create(player, weaponId, root.Position + MUZZLE, aim * weapon.Speed, shot * 10 + index)
+	end
+end
+
+-- Trozos que suelta una explosión. La semilla los repite en el cliente y el servidor.
+local function split(owner, weapon, position, normal, shot)
+	local fragments = weapon.Fragments
+	local speed = Config.Weapons[fragments.Weapon].Speed
+	local random = Random.new(owner.UserId + shot)
+	for index = 1, fragments.Count do
+		local aim = random:NextUnitVector() + normal * 0.9 + UP * 0.5
+		aim = aim.Magnitude > 0.1 and aim.Unit or UP
+		local velocity = aim * speed * random:NextNumber(0.6, 1.1)
+		create(owner, fragments.Weapon, position + normal * 0.8, velocity, shot + index / 100)
 	end
 end
 
@@ -174,6 +200,9 @@ end
 
 local function push(owner, weapon, position)
 	local blast = weapon.Explosion
+	if blast.Push == 0 then
+		return
+	end
 	for _, player in Players:GetPlayers() do
 		local character = player.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart")
@@ -219,6 +248,9 @@ local function detonate(item, owner, weapon, position, normal)
 	push(owner, weapon, position)
 	if RunService:IsServer() then
 		chain(item.Parent, weapon, position)
+	end
+	if weapon.Fragments and owner then
+		split(owner, weapon, position, normal, item:GetAttribute("Shot"))
 	end
 	if Projectiles.onImpact and not RunService:IsResimulating() then
 		task.defer(
@@ -343,7 +375,7 @@ local function stepped(owner, weapon, position)
 	return false
 end
 
--- Mina pegada a una superficie. Solo decide el servidor: depende de otros jugadores.
+-- Mina pegada a una superficie o flotando. Solo decide el servidor: depende de otros jugadores.
 local function watch(mine, owner, weapon, params)
 	local now, position = time(), mine.Position
 	local normal = mine:GetAttribute("Normal")
@@ -352,7 +384,10 @@ local function watch(mine, owner, weapon, params)
 		if now >= explodeAt then
 			detonate(mine, owner, weapon, position - normal * FLAT, normal)
 		end
-	elseif not workspace:Raycast(position + normal * FLAT, normal * -1.2, params) then
+	elseif
+		not weapon.Mine.Float
+		and not workspace:Raycast(position + normal * FLAT, normal * -1.2, params)
+	then
 		-- Se rompió su apoyo: vuelve a caer.
 		mine:SetAttribute("ArmAt", nil)
 		mine:SetAttribute("Velocity", Vector3.zero)
@@ -374,6 +409,7 @@ local function lay(mine, owner, weapon, params, dt)
 	local gravity = UP * -(workspace.Gravity * weapon.GravityScale)
 	local velocity = mine:GetAttribute("Velocity")
 	local move = velocity * dt + gravity * (dt * dt / 2)
+	local left = mine:GetAttribute("Left") - move.Magnitude
 	local hit = move.Magnitude > 0.0001 and touch(mine.Position, move, params)
 	local model = hit and hit.Instance:FindFirstAncestorOfClass("Model")
 	if hit and WeaponPath.enemy(owner, hit.Instance, weapon) then
@@ -384,9 +420,14 @@ local function lay(mine, owner, weapon, params, dt)
 			* CFrame.Angles(0, math.pi / 2, 0)
 		mine:SetAttribute("Normal", hit.Normal)
 		mine:SetAttribute("ArmAt", time() + weapon.Mine.Arm)
+	elseif left <= 0 and weapon.Mine.Float then
+		-- Fin del recorrido: se queda en el aire.
+		mine:SetAttribute("Normal", UP)
+		mine:SetAttribute("ArmAt", time() + weapon.Mine.Arm)
 	else
 		mine.CFrame = mine.CFrame.Rotation * CFrame.Angles(0, 0, 9 * dt) + mine.Position + move
 		mine:SetAttribute("Velocity", velocity + gravity * dt)
+		mine:SetAttribute("Left", left)
 	end
 end
 

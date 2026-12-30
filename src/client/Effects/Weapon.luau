@@ -246,8 +246,13 @@ return function(gui, crosshair, context)
 		local hit = now - (root.Parent:GetAttribute("WeaponHitAt") or -1)
 			< Config.Feedback.HitDuration
 		crosshair.Visible = true
-		-- La mira se apaga durante la recarga.
+		-- La mira se apaga durante la recarga y hasta que el francotirador se estabiliza.
 		local loaded = now >= (root.Parent:GetAttribute("WeaponNextFire") or 0)
+			and not (
+				preparing
+				and weapon.Steady
+				and now - (root.Parent:GetAttribute("WeaponPreparedAt") or 0) < weapon.Steady
+			)
 		crosshair.BackgroundTransparency = loaded and 0 or 0.65
 		crosshair.BackgroundColor3 = hit and Color3.fromRGB(255, 84, 85)
 			or preparing and gold

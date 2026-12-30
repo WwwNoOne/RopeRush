@@ -128,12 +128,14 @@ function Combat.SimulatePlayer(player, humanoid, root, context)
 	local released = not down and previous and prepared == weaponId
 	if pressed then
 		character:SetAttribute("WeaponPrepared", weaponId)
+		character:SetAttribute("WeaponPreparedAt", now)
 	elseif released then
 		character:SetAttribute("WeaponPrepared", nil)
 	end
 	local ammo = Arsenal.ammo(character, weaponId)
 	local fired = released
 		and now >= (character:GetAttribute("WeaponNextFire") or 0)
+		and now - (character:GetAttribute("WeaponPreparedAt") or now) >= (weapon.Steady or 0)
 		and (ammo == nil or ammo > 0)
 	if fired then
 		if ammo then

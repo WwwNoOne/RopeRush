@@ -2,7 +2,19 @@
 return {
 	-- La primera es el arma básica de la partida. Fuera de ella se llevan todas, en
 	-- este orden de ranuras. Las de los paquetes están en Config/Pickups.
-	Loadout = { "Rocket", "Grenade", "Shotgun", "Broken", "Bazooka", "HandCannon", "Mine" },
+	Loadout = {
+		"Rocket",
+		"Grenade",
+		"Shotgun",
+		"Broken",
+		"Bazooka",
+		"HandCannon",
+		"Mine",
+		"FloatMine",
+		"Cluster",
+		"Chiquita",
+		"Sniper",
+	},
 	SwitchDelay = 0.25, -- Cambiar de arma no salta la recarga pendiente.
 	MaxLaunch = 150, -- Studs/s. Tope al empujón de explosiones y retroceso.
 	AirAim = {
@@ -149,6 +161,103 @@ return {
 				Crater = "Medium",
 			},
 		},
+		-- Avanza un tramo corto y se queda flotando.
+		FloatMine = {
+			Label = "Mina flotante",
+			Speed = 60,
+			Range = 28, -- Distancia a la que se detiene.
+			FireInterval = 0.9,
+			FriendlyFire = false,
+			Zoom = 0,
+			TargetZoom = 0,
+			GravityScale = 0,
+			Mine = { Arm = 0.6, Trigger = 8, Life = 45, Max = 3, Float = true },
+			Explosion = {
+				Radius = 13,
+				Damage = 85,
+				MinFactor = 0.25,
+				SelfFactor = 0.5,
+				Push = 95,
+				Crater = "Medium",
+			},
+		},
+		-- Solo la explosión inicial rompe el mapa. Los trozos dañan a los jugadores.
+		Cluster = {
+			Label = "Racimo",
+			Speed = 110,
+			Range = 400,
+			FireInterval = 1.8,
+			FriendlyFire = false,
+			Zoom = 3,
+			TargetZoom = 3,
+			GravityScale = 0.55,
+			Fuse = 2.2,
+			Bounce = 0.35,
+			Friction = 0.6,
+			RestSpeed = 9,
+			Fragments = { Weapon = "ClusterShard", Count = 8 },
+			Explosion = {
+				Radius = 11,
+				Damage = 55,
+				MinFactor = 0.25,
+				SelfFactor = 0.5,
+				Push = 80,
+				Crater = "Medium",
+			},
+		},
+		ClusterShard = {
+			Speed = 45, -- Se abren unos 17 studs.
+			Range = 120,
+			FriendlyFire = false,
+			GravityScale = 0.6,
+			Explosion = { Radius = 6, Damage = 24, MinFactor = 0.4, SelfFactor = 0.5, Push = 35 },
+		},
+		-- Al revés: abrirse no hace nada y cada banana daña mucho y rompe el mapa.
+		Chiquita = {
+			Label = "Bananas",
+			Speed = 105,
+			Range = 400,
+			FireInterval = 2,
+			FriendlyFire = false,
+			Zoom = 3,
+			TargetZoom = 3,
+			GravityScale = 0.55,
+			Fuse = 2,
+			Bounce = 0.35,
+			Friction = 0.6,
+			RestSpeed = 9,
+			Fragments = { Weapon = "Banana", Count = 5 },
+			Explosion = { Radius = 4, Damage = 0, MinFactor = 0, SelfFactor = 0, Push = 0 },
+		},
+		Banana = {
+			Speed = 52, -- Se abren unos 23 studs.
+			Range = 200,
+			FriendlyFire = false,
+			GravityScale = 0.6,
+			Explosion = {
+				Radius = 12,
+				Damage = 75,
+				MinFactor = 0.25,
+				SelfFactor = 0.5,
+				Push = 95,
+				Crater = "Medium",
+			},
+		},
+		-- Mata de un tiro. A cambio, hay que apuntar un momento y el láser delata al tirador.
+		Sniper = {
+			Label = "Francotirador",
+			Damage = 120,
+			Range = 700,
+			Steady = 0.5, -- Segundos apuntando antes de poder disparar. Soltar antes cancela.
+			Laser = true,
+			FireInterval = 3,
+			FriendlyFire = false,
+			Zoom = 45,
+			TargetZoom = 45,
+			GravityScale = 0,
+			-- Provisional: la explosión incluida en Roblox, más aguda.
+			Sound = { Id = "rbxasset://sounds/impact_explosion_03.mp3", Speed = 3, Volume = 0.8 },
+		},
 		Pulse = {
 			Label = "Pulso",
 			Damage = 25,
@@ -171,6 +280,10 @@ return {
 			Enum.KeyCode.Five,
 			Enum.KeyCode.Six,
 			Enum.KeyCode.Seven,
+			Enum.KeyCode.Eight,
+			Enum.KeyCode.Nine,
+			Enum.KeyCode.Zero,
+			Enum.KeyCode.Minus,
 		},
 	},
 	Feedback = {

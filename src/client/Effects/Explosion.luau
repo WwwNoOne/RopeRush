@@ -257,7 +257,7 @@ return function()
 	folder.Parent = workspace
 	ground.FilterDescendantsInstances = { folder }
 	local bursts, turn = {}, 0
-	for index = 1, 8 do
+	for index = 1, 16 do
 		bursts[index] = createBurst()
 	end
 	for index = 1, Config.Debris.Max do
@@ -278,19 +278,22 @@ return function()
 		burst.part.CFrame = CFrame.lookAlong(position + normal, normal)
 			* CFrame.Angles(-math.pi / 2, 0, 0)
 		burst.flash.CFrame = CFrame.new(position)
-		local color = shatter(position, normal, radius)
+		local color = weapon.Explosion.Crater and shatter(position, normal, radius)
 		burst.dust.Color =
 			ColorSequence.new((color or rgb(150, 145, 138)):Lerp(rgb(205, 200, 190), 0.4))
-		burst.fire:Emit(16)
-		burst.smoke:Emit(14)
-		burst.dust:Emit(12)
-		burst.sparks:Emit(26)
+		-- Los trozos pequeños llegan en grupo: menos partículas, volumen y temblor.
+		local power = math.clamp(weapon.Explosion.Radius / 11, 0.3, 1)
+		burst.fire:Emit(math.ceil(16 * power))
+		burst.smoke:Emit(math.ceil(14 * power))
+		burst.dust:Emit(math.ceil(12 * power))
+		burst.sparks:Emit(math.ceil(26 * power))
+		burst.sound.Volume = 0.9 * power
 		-- Cuanto mayor es la explosión, más grave suena.
 		burst.sound.PlaybackSpeed = (0.85 + math.random() * 0.3)
 			* math.sqrt(11 / weapon.Explosion.Radius)
 		burst.sound:Play()
 		local distance = (workspace.CurrentCamera.CFrame.Position - position).Magnitude
-		shake = math.min(1, shake + 0.75 * math.clamp(1 - distance / 110, 0, 1))
+		shake = math.min(1, shake + 0.75 * power * math.clamp(1 - distance / 110, 0, 1))
 	end
 
 	-- El impacto predicho se ve al instante. El aviso del servidor cubre los demás.
