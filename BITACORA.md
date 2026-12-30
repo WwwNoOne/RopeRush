@@ -16,6 +16,28 @@ Historial del proyecto, con lo más reciente arriba. No se reescriben entradas a
 
 ---
 
+## 30/12/2026 — Colina y puntuación (Claude Code)
+
+**Implementado:**
+- `src/server/Round/Hill.luau`: un punto por segundo para el equipo que está solo en la zona, sin sumar más por tener más jugadores. Con rivales dentro queda en disputa y nadie suma. Los muertos no cuentan.
+- La ronda acaba al llegar a 100 puntos o al agotarse el tiempo. `RoundState` publica `Hill`: vacío, `Blue`, `Red` o `Contested`.
+- Cliente: `Effects/Hill.luau` tiñe la zona (blanca, color del equipo o amarilla en disputa). `UI/RoundHud.luau` añade el estado de la colina y una barra hacia la meta.
+- Valores `Goal` y `PointTime` en `Config/Round.luau`.
+
+**Decisiones del usuario:** guardar equipos y ronda, y seguir con la colina. La meta de 100 y el ritmo son de Claude Code, por validar.
+
+**Errores y soluciones:**
+- El marcador del gancho tapaba el aviso de la colina → su límite superior baja a 96 px.
+- La zona libre, cian, se confundía con el equipo Azul → el cliente la pinta de blanco.
+
+**Probado** en Studio con un servidor y hasta cuatro clientes (`StudioTestService:ExecuteMultiplayerTestAsync`), moviendo a los personajes desde el servidor:
+- Control, disputa, salida, muerte dentro de la zona y límite del radio. Llegar a 100 termina la ronda (marcador adelantado a 98).
+- Lo que faltaba de equipos y ronda: reparto 1-1, dos entradas a mitad de ronda que dejan 2-2, contorno de color y victoria por abandono aunque el rival fuera ganando.
+- Misil disparado con el ratón: 64 de daño a un rival y nada a un compañero.
+- StyLua, Selene y Rojo.
+
+**Pendiente:** jugar una ronda real entre personas, latencia, táctil y mando. Sin probar los grupos de Roblox (`PartyId`). El empate se queda en empate, sin prórroga.
+
 ## 30/12/2026 — Equipos y ronda (Claude Code)
 
 **Implementado:**

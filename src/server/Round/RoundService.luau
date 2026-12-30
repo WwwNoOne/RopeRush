@@ -6,6 +6,7 @@ local RunService = game:GetService("RunService")
 local Teams = game:GetService("Teams")
 local Config = require(game.ReplicatedStorage.Shared.Config.Round)
 local Destruction = require(script.Parent.Parent.Destruction.Destruction)
+local Hill = require(script.Parent.Hill)
 local TICK = 0.2
 local PAD_HEIGHT = 9 -- Altura sobre la plataforma en la que cuenta como pisada.
 
@@ -180,9 +181,7 @@ end
 
 local function begin()
 	state:SetAttribute("Winner", "")
-	for _, key in Config.Order do
-		state:SetAttribute(key, 0)
-	end
+	Hill.reset(state)
 	cleanMap()
 	local list = queue()
 	assign(list)
@@ -197,11 +196,13 @@ local function finish(survivor)
 	local blue, red = state:GetAttribute("Blue"), state:GetAttribute("Red")
 	local winner = survivor or (blue > red and "Blue") or (red > blue and "Red") or "Draw"
 	state:SetAttribute("Winner", winner)
+	state:SetAttribute("Hill", "")
 	setPhase("Results", Config.Results)
 end
 
 local function play()
 	local versus = false
+	local elapsed = 0
 	while remaining() > 0 do
 		local blue, red = #teams.Blue:GetPlayers(), #teams.Red:GetPlayers()
 		if blue + red == 0 then
@@ -211,7 +212,10 @@ local function play()
 		if versus and (blue == 0 or red == 0) then
 			return blue > 0 and "Blue" or "Red"
 		end
-		task.wait(TICK)
+		if Hill.step(state, teams, elapsed) then
+			return nil
+		end
+		elapsed = task.wait(TICK)
 	end
 	return nil
 end
@@ -270,8 +274,7 @@ return function()
 	state:SetAttribute("Needed", needed)
 	state:SetAttribute("Queued", 0)
 	state:SetAttribute("Winner", "")
-	state:SetAttribute("Blue", 0)
-	state:SetAttribute("Red", 0)
+	Hill.reset(state)
 	setPhase("Waiting")
 	state.Parent = game.ReplicatedStorage
 	Players.PlayerRemoving:Connect(function(player)

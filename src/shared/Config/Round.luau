@@ -6,6 +6,8 @@ return {
 	Duration = 240,
 	Results = 8,
 	RespawnTime = 4,
+	Goal = 100, -- Puntos que terminan la ronda antes de tiempo.
+	PointTime = 1, -- Segundos de control sin rivales por cada punto.
 	-- La clave coincide con el atributo Team de los puntos TeamSpawn del mapa.
 	Order = { "Blue", "Red" },
 	Teams = {

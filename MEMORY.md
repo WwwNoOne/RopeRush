@@ -16,8 +16,9 @@ Fases 1 (movimiento) y 2 (destrucción y combate) con base jugable. Fase 3 (prim
 | Mapa de pruebas | Listo | `scripts/build-greybox.luau` → `maps/Greybox.rbxm` → `Workspace.Greybox` |
 | Subida de assets | Script listo y clave con permiso `asset` de lectura y escritura. Ninguna subida real hecha | `scripts/upload-asset.sh` |
 | Destrucción | Corte recto y reinicio del mapa, probados en Studio con un jugador | `src/server/Destruction/Destruction.luau`, `src/shared/Config/Destruction.luau` |
-| Equipos y ronda | Ciclo completo probado en Studio con un jugador. Falta probar con dos | `src/server/Round/RoundService.luau`, `src/shared/Config/Round.luau`, `src/client/UI/RoundHud.luau`, `src/client/Effects/TeamOutline.luau` |
-| Colina y paquetes | Sin empezar. El marcador lee los atributos `Blue` y `Red` de `RoundState` | — |
+| Equipos y ronda | Ciclo completo, reparto, entrada tardía, abandono y daño entre equipos probados en Studio con hasta cuatro clientes locales | `src/server/Round/RoundService.luau`, `src/shared/Config/Round.luau`, `src/client/UI/RoundHud.luau`, `src/client/Effects/TeamOutline.luau` |
+| Colina y puntuación | Control, disputa y meta probados con dos clientes locales. Falta validar los valores jugando | `src/server/Round/Hill.luau`, `src/client/Effects/Hill.luau` |
+| Paquetes de armas | Sin empezar. Los puntos `PickupSpawn` ya están en el mapa | — |
 
 ## Controles actuales
 
@@ -57,6 +58,8 @@ El joystick táctil controla el agarre y la escalada. Usar el salto nativo para 
 - Pulse usa una guía recta. El zoom reduce el campo visual 6° y llega a 9° sobre enemigos o dianas `WeaponTarget`. El cálculo compartido admite arcos con `GravityScale` y `Speed`. La resolución sigue siendo instantánea.
 - Pulsar disparo en vuelo activa la ventana aérea de 0,8 s al 15 % de gravedad. Enfriamiento de 2 s desde que termina.
 - Ronda: se entra pisando `JoinPad`. En Studio basta un jugador. Para adelantar una prueba, cambiar `EndsAt` de `ReplicatedStorage.RoundState` en el servidor.
+- Colina: un punto por segundo de control sin rivales, meta de 100. `RoundState.Hill` indica quién la tiene.
+- Prueba con varios jugadores: desde Edit, `StudioTestService:ExecuteMultiplayerTestAsync(2)` dentro de `task.spawn`. Servidor y clientes aparecen en `list_roblox_studios` sin nombre, pero responden a `execute_luau`. `AddPlayers` añade más y `EndTest` lo cierra todo; ambos se llaman desde el servidor. Con cuatro clientes la memoria del equipo queda justa.
 - `CharacterAutoLoads` está desactivado por código: solo `RoundService` crea personajes.
 - Etiquetas del mapa: `JoinPad`, `Permanent`, `Destructible`, `SwingTarget`, `PickupSpawn`, `HillZone`, `TeamSpawn`, `WeaponTarget`. Atributo `NoGrapple`.
 - El aviso de consola del asset `203785492` viene del plugin de Rojo, no del juego. Se puede ignorar.
@@ -84,4 +87,4 @@ El joystick táctil controla el agarre y la escalada. Usar el salto nativo para 
 3. Recorrer el circuito completo de balanceo.
 4. Decidir si se pueden doblar esquinas trepando; ahora el jugador se detiene en el canto.
 
-**Siguiente paso propuesto:** colina y puntuación; después, paquetes de armas y una prueba con dos jugadores.
+**Siguiente paso propuesto:** paquetes de armas y, después, una ronda real entre personas.

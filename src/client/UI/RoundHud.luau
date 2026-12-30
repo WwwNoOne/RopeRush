@@ -5,6 +5,7 @@ local Config = require(game.ReplicatedStorage.Shared.Config.Round)
 local ink = Color3.fromRGB(18, 31, 54)
 local white = Color3.new(1, 1, 1)
 local gold = Color3.fromRGB(255, 185, 69)
+local dim = Color3.fromRGB(205, 212, 226)
 
 local function text(parent, name, size, textSize)
 	local item = Instance.new("TextLabel")
@@ -63,10 +64,29 @@ return function(gui)
 		stroke.Parent = item
 		return item, stroke
 	end
-	local scores, own = {}, {}
+	-- Barra al pie del marcador: cuánto falta para la meta.
+	local function progress(item)
+		local track = Instance.new("Frame")
+		track.Name = "Progress"
+		track.Position = UDim2.new(0, 8, 1, -9)
+		track.Size = UDim2.new(1, -16, 0, 4)
+		track.BackgroundColor3 = ink
+		track.BackgroundTransparency = 0.5
+		track.BorderSizePixel = 0
+		track.Parent = item
+		local fill = Instance.new("Frame")
+		fill.BackgroundColor3 = white
+		fill.BorderSizePixel = 0
+		fill.Parent = track
+		return fill
+	end
+	local scores, own, fills = {}, {}, {}
 	scores.Blue, own.Blue = box("Blue", 1, Config.Teams.Blue.Color)
 	local timer = box("Time", 2, ink)
 	scores.Red, own.Red = box("Red", 3, Config.Teams.Red.Color)
+	for key, label in scores do
+		fills[key] = progress(label)
+	end
 
 	local hint = outlined(text(gui, "RoundHint", UDim2.new(1, 0, 0, 24), 17))
 	hint.Position = UDim2.fromOffset(0, 58)
@@ -82,6 +102,21 @@ return function(gui)
 		return `¡Gana el equipo {team.Name}!`, team.Color
 	end
 
+	-- Estado de la colina visto desde el equipo del jugador.
+	local function hill()
+		local owner = state:GetAttribute("Hill")
+		if owner == "Contested" then
+			return "Colina en disputa: nadie suma", gold
+		end
+		local team = Config.Teams[owner]
+		if not team then
+			return `Toma la colina. Gana quien llegue a {Config.Goal}`, dim
+		elseif player.Team and player.Team.Name == team.Name then
+			return "Tu equipo controla la colina", team.Color
+		end
+		return `El equipo {team.Name} controla la colina`, team.Color
+	end
+
 	RunService.RenderStepped:Connect(function()
 		local phase = state:GetAttribute("Phase")
 		local now = workspace:GetServerTimeNow()
@@ -93,13 +128,16 @@ return function(gui)
 			timer.Text = phase == "Playing" and clock(left) or "Fin"
 			timer.TextColor3 = phase == "Playing" and left <= 30 and gold or white
 			for key, label in scores do
-				label.Text = tostring(math.floor(state:GetAttribute(key) or 0))
+				local points = state:GetAttribute(key) or 0
+				label.Text = tostring(points)
+				fills[key].Size = UDim2.fromScale(points / Config.Goal, 1)
 				own[key].Enabled = player.Team ~= nil and player.Team.Name == Config.Teams[key].Name
 			end
 		end
 
 		local respawnAt = player:GetAttribute("RespawnAt")
-		local message, big, color = "", "", white
+		local message, messageColor = "", white
+		local big, color = "", white
 		if phase == "Results" and joined then
 			big, color = result()
 		elseif respawnAt then
@@ -113,9 +151,12 @@ return function(gui)
 		elseif phase == "Waiting" then
 			local queued, needed = state:GetAttribute("Queued"), state:GetAttribute("Needed")
 			message = `Esperando jugadores ({queued}/{needed})`
+		elseif phase == "Playing" then
+			message, messageColor = hill()
 		end
 		hint.Position = UDim2.fromOffset(0, active and 58 or 14)
 		hint.Text = message
+		hint.TextColor3 = messageColor
 		title.Text = big
 		title.TextColor3 = color
 	end)

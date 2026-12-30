@@ -8,6 +8,7 @@ local setWeaponZoom = require(script.Effects.Flight)()
 require(script.Effects.Explosion)()
 require(script.Effects.Grenade)()
 require(script.Effects.TeamOutline)()
+task.spawn(require(script.Effects.Hill))
 local aim = require(script.Input.Aim)
 local Targeting = require(Shared.Grapple.Targeting)
 
@@ -174,7 +175,7 @@ RunService:BindToRenderStep("RushAim", Enum.RenderPriority.Camera.Value + 1, fun
 		marker.Visible = pos.Z > 0 and offset.Magnitude > 18
 		marker.Position = UDim2.fromOffset(
 			math.clamp(pos.X, 18, math.max(18, screen.X - 18)),
-			math.clamp(pos.Y, 60, math.max(60, screen.Y - 18))
+			math.clamp(pos.Y, 96, math.max(96, screen.Y - 18)) -- Sin tapar el marcador.
 		)
 		border.Color = anchor and Color3.new(1, 1, 1) or mint
 	end
