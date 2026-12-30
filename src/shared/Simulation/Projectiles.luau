@@ -1,5 +1,5 @@
--- Vuelo, rebotes, impacto y empuje de misiles y granadas. Daño, destrucción y
--- efectos van fuera.
+-- Vuelo, rebotes, impacto y empuje de misiles, granadas y minas. Daño, destrucción
+-- y efectos van fuera.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local Config = require(script.Parent.Parent.Config.Combat)
@@ -13,6 +13,8 @@ local UP = Vector3.yAxis
 -- anterior para que ningún misil la atraviese.
 local OVERLAP = 0.2
 local RADIUS = 0.55 -- De la granada.
+local FLAT = 0.25 -- Medio grosor de la mina.
+local FUZE = 0.15 -- Del aviso a la explosión: también escalona las minas en cadena.
 local SKIN = 0.03 -- Separación con la superficie: un barrido no ve lo que ya toca.
 
 -- El cliente puede registrar aquí el efecto de los impactos que predice.
@@ -49,12 +51,12 @@ local function trail(part, offset, height, lifetime, from, to)
 	item.Parent = part
 end
 
-local function rocketModel()
-	local part = body("Rocket", Vector3.new(0.8, 0.8, 2.6), Color3.fromRGB(235, 90, 60))
+local function rocketModel(size, color)
+	local part = body("Rocket", size, color)
 	trail(
 		part,
-		Vector3.new(0, 0, 1.3),
-		0.3,
+		Vector3.new(0, 0, size.Z / 2),
+		size.Y * 0.38,
 		0.16,
 		Color3.fromRGB(255, 220, 140),
 		Color3.fromRGB(255, 90, 30)
@@ -80,32 +82,96 @@ local function grenadeModel()
 	trail(part, Vector3.zero, 0.2, 0.25, Color3.fromRGB(210, 255, 170), Color3.fromRGB(90, 150, 70))
 	return part
 end
-local models = { Rocket = rocketModel(), Grenade = grenadeModel() }
 
--- La cuenta de disparos identifica el mismo proyectil en el cliente y en el servidor.
-function Projectiles.launch(player, character, root, weaponId, direction)
+local function mineModel()
+	local part = body("Mine", Vector3.new(FLAT * 2, 2.2, 2.2), Color3.fromRGB(58, 62, 74))
+	part.Shape = Enum.PartType.Cylinder
+	return part
+end
+local models = {
+	Rocket = rocketModel(Vector3.new(0.8, 0.8, 2.6), Color3.fromRGB(235, 90, 60)),
+	Broken = rocketModel(Vector3.new(0.6, 0.6, 1.9), Color3.fromRGB(240, 170, 60)),
+	Bazooka = rocketModel(Vector3.new(1.3, 1.3, 3.6), Color3.fromRGB(78, 104, 66)),
+	Grenade = grenadeModel(),
+	Mine = mineModel(),
+}
+
+-- Cada jugador mantiene un número limitado de minas: la nueva retira la más antigua.
+local function makeRoom(folder, player, weaponId, weapon)
+	local oldest
+	local count = 0
+	for _, item in folder:GetChildren() do
+		if
+			item:GetAttribute("Weapon") == weaponId
+			and item:GetAttribute("Owner") == player.UserId
+			and not item:GetAttribute("Removed")
+		then
+			count += 1
+			if not oldest or item:GetAttribute("ExpireAt") < oldest:GetAttribute("ExpireAt") then
+				oldest = item
+			end
+		end
+	end
+	if count >= weapon.Mine.Max then
+		oldest:SetAttribute("Removed", true)
+	end
+end
+
+local function create(player, character, root, weaponId, direction, index)
 	local folder = workspace:FindFirstChild(FOLDER)
 	local model = models[weaponId]
 	if not folder or not model then
 		return
 	end
 	local weapon = Config.Weapons[weaponId]
+	if weapon.Mine then
+		makeRoom(folder, player, weaponId, weapon)
+	end
 	local item = model:Clone()
 	item.CFrame = CFrame.lookAlong(root.Position + MUZZLE, direction)
 	item:SetAttribute("Owner", player.UserId)
-	item:SetAttribute("Shot", character:GetAttribute("WeaponShots"))
+	item:SetAttribute("Shot", character:GetAttribute("WeaponShots") * 10 + index)
 	item:SetAttribute("Weapon", weaponId)
+	item:SetAttribute("Velocity", direction * weapon.Speed)
 	if weapon.Fuse then
-		item:SetAttribute("Velocity", direction * weapon.Speed)
 		item:SetAttribute("Normal", UP)
 		item:SetAttribute("ExplodeAt", time() + weapon.Fuse)
+	elseif weapon.Mine then
+		item:SetAttribute("ExpireAt", time() + weapon.Mine.Life)
 	else
 		item:SetAttribute("Left", weapon.Range)
 	end
 	item.Parent = folder
 end
 
+-- La cuenta de disparos y el orden identifican el mismo proyectil en el cliente y en
+-- el servidor.
+function Projectiles.launch(player, character, root, weaponId, direction)
+	local weapon = Config.Weapons[weaponId]
+	local shot = character:GetAttribute("WeaponShots")
+	for index, aim in WeaponPath.scatter(direction, weapon, player.UserId + shot) do
+		create(player, character, root, weaponId, aim, index)
+	end
+end
+
 -- Lanza al personaje por el aire y cede el control al vuelo existente.
+-- Varias explosiones juntas no pasan de MaxLaunch, salvo que ya fuera más rápido.
+function Projectiles.shove(root, humanoid, push)
+	local before = root.AssemblyLinearVelocity
+	local velocity = before + push
+	local limit = math.max(Config.MaxLaunch, before.Magnitude)
+	if velocity.Magnitude > limit then
+		velocity = velocity.Unit * limit
+	end
+	WallGrip.release(humanoid)
+	humanoid:SetAttribute("WallAfterHook", time() + 0.2)
+	root:SetAttribute("RushFlying", true)
+	root:SetAttribute("RushGrace", 0)
+	root:SetAttribute("AimBallistic", nil)
+	root:SetAttribute("RushMomentum", Vector3.new(velocity.X, 0, velocity.Z))
+	root.AssemblyLinearVelocity = velocity
+end
+
 local function push(owner, weapon, position)
 	local blast = weapon.Explosion
 	for _, player in Players:GetPlayers() do
@@ -128,14 +194,21 @@ local function push(owner, weapon, position)
 		end
 		local away = offset.Magnitude > 0.1 and offset.Unit or UP
 		local strength = blast.Push * (1 - 0.5 * offset.Magnitude / blast.Radius)
-		local velocity = root.AssemblyLinearVelocity + (away + UP * 0.35).Unit * strength
-		WallGrip.release(humanoid)
-		humanoid:SetAttribute("WallAfterHook", time() + 0.2)
-		root:SetAttribute("RushFlying", true)
-		root:SetAttribute("RushGrace", 0)
-		root:SetAttribute("AimBallistic", nil)
-		root:SetAttribute("RushMomentum", Vector3.new(velocity.X, 0, velocity.Z))
-		root.AssemblyLinearVelocity = velocity
+		Projectiles.shove(root, humanoid, (away + UP * 0.35).Unit * strength)
+	end
+end
+
+-- Las minas que alcanza una explosión también saltan.
+local function chain(folder, weapon, position)
+	for _, item in folder:GetChildren() do
+		if
+			item:GetAttribute("ArmAt")
+			and not item:GetAttribute("Removed")
+			and not item:GetAttribute("ExplodeAt")
+			and (item.Position - position).Magnitude < weapon.Explosion.Radius
+		then
+			item:SetAttribute("ExplodeAt", time() + FUZE)
+		end
 	end
 end
 
@@ -144,6 +217,9 @@ local function detonate(item, owner, weapon, position, normal)
 	item:SetAttribute("Normal", normal)
 	item:SetAttribute("Removed", true)
 	push(owner, weapon, position)
+	if RunService:IsServer() then
+		chain(item.Parent, weapon, position)
+	end
 	if Projectiles.onImpact and not RunService:IsResimulating() then
 		task.defer(
 			Projectiles.onImpact,
@@ -158,8 +234,12 @@ end
 
 local function fly(rocket, owner, weapon, params, dt)
 	local left = rocket:GetAttribute("Left")
-	local direction = rocket.CFrame.LookVector
-	local distance = math.min(weapon.Speed * dt, left)
+	-- La misma parábola que dibuja la guía de WeaponPath. Sin gravedad, una recta.
+	local gravity = UP * -(workspace.Gravity * weapon.GravityScale)
+	local velocity = rocket:GetAttribute("Velocity")
+	local move = velocity * dt + gravity * (dt * dt / 2)
+	local direction = move.Unit
+	local distance = math.min(move.Magnitude, left)
 	local start = rocket.Position - direction * OVERLAP
 	local hit = workspace:Raycast(start, direction * (distance + OVERLAP), params)
 	if hit then
@@ -167,7 +247,10 @@ local function fly(rocket, owner, weapon, params, dt)
 		detonate(rocket, owner, weapon, hit.Position, hit.Normal)
 		return
 	end
-	rocket.CFrame += direction * distance
+	rocket.CFrame = CFrame.lookAlong(rocket.Position + direction * distance, direction)
+	if weapon.GravityScale ~= 0 then
+		rocket:SetAttribute("Velocity", velocity + gravity * dt)
+	end
 	rocket:SetAttribute("Left", left - distance)
 	if left - distance <= 0 then
 		rocket:SetAttribute("Removed", true)
@@ -239,6 +322,74 @@ local function roll(grenade, owner, weapon, params, dt)
 	grenade:SetAttribute("Velocity", velocity)
 end
 
+-- Quien la pisa: un rival vivo. Fuera de la ronda también quien la puso, para probarla.
+local function stepped(owner, weapon, position)
+	for _, player in Players:GetPlayers() do
+		local character = player.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		local valid = player == owner and owner.Neutral
+			or player ~= owner and WeaponPath.hostile(owner, player, weapon)
+		if
+			valid
+			and root
+			and humanoid
+			and humanoid.Health > 0
+			and (root.Position - position).Magnitude <= weapon.Mine.Trigger
+		then
+			return true
+		end
+	end
+	return false
+end
+
+-- Mina pegada a una superficie. Solo decide el servidor: depende de otros jugadores.
+local function watch(mine, owner, weapon, params)
+	local now, position = time(), mine.Position
+	local normal = mine:GetAttribute("Normal")
+	local explodeAt = mine:GetAttribute("ExplodeAt")
+	if explodeAt then
+		if now >= explodeAt then
+			detonate(mine, owner, weapon, position - normal * FLAT, normal)
+		end
+	elseif not workspace:Raycast(position + normal * FLAT, normal * -1.2, params) then
+		-- Se rompió su apoyo: vuelve a caer.
+		mine:SetAttribute("ArmAt", nil)
+		mine:SetAttribute("Velocity", Vector3.zero)
+	elseif now >= mine:GetAttribute("ArmAt") and stepped(owner, weapon, position) then
+		mine:SetAttribute("ExplodeAt", now + FUZE)
+	end
+end
+
+local function lay(mine, owner, weapon, params, dt)
+	if not owner or time() >= mine:GetAttribute("ExpireAt") then
+		mine:SetAttribute("Removed", true)
+		return
+	elseif mine:GetAttribute("ArmAt") then
+		if RunService:IsServer() then
+			watch(mine, owner, weapon, params)
+		end
+		return
+	end
+	local gravity = UP * -(workspace.Gravity * weapon.GravityScale)
+	local velocity = mine:GetAttribute("Velocity")
+	local move = velocity * dt + gravity * (dt * dt / 2)
+	local hit = move.Magnitude > 0.0001 and touch(mine.Position, move, params)
+	local model = hit and hit.Instance:FindFirstAncestorOfClass("Model")
+	if hit and WeaponPath.enemy(owner, hit.Instance, weapon) then
+		detonate(mine, owner, weapon, hit.Position, hit.Normal)
+	elseif hit and not (model and model:FindFirstChildOfClass("Humanoid")) then
+		-- El eje X del cilindro es su grosor.
+		mine.CFrame = CFrame.lookAlong(hit.Position + hit.Normal * FLAT, hit.Normal)
+			* CFrame.Angles(0, math.pi / 2, 0)
+		mine:SetAttribute("Normal", hit.Normal)
+		mine:SetAttribute("ArmAt", time() + weapon.Mine.Arm)
+	else
+		mine.CFrame = mine.CFrame.Rotation * CFrame.Angles(0, 0, 9 * dt) + mine.Position + move
+		mine:SetAttribute("Velocity", velocity + gravity * dt)
+	end
+end
+
 local function step(item, folder, dt)
 	local weapon = Config.Weapons[item:GetAttribute("Weapon")]
 	if not weapon then
@@ -251,6 +402,8 @@ local function step(item, folder, dt)
 	params.IgnoreWater = true
 	if weapon.Fuse then
 		roll(item, owner, weapon, params, dt)
+	elseif weapon.Mine then
+		lay(item, owner, weapon, params, dt)
 	else
 		fly(item, owner, weapon, params, dt)
 	end

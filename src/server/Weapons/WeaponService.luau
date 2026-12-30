@@ -43,6 +43,54 @@ local MODELS = {
 			Color = Color3.fromRGB(44, 48, 58),
 		},
 	},
+	Broken = {
+		Body = {
+			Size = Vector3.new(1.15, 2.1, 1.15),
+			Offset = Vector3.new(0.4, -0.15, 0),
+			Color = Color3.fromRGB(92, 78, 70),
+		},
+		Muzzle = {
+			Size = Vector3.new(1.4, 0.45, 1.4),
+			Offset = Vector3.new(0.4, -1.35, 0),
+			Color = Color3.fromRGB(240, 170, 60),
+		},
+	},
+	Bazooka = {
+		Body = {
+			Size = Vector3.new(1.2, 3.6, 1.2),
+			Offset = Vector3.new(0.45, -0.2, 0),
+			Color = Color3.fromRGB(78, 104, 66),
+		},
+		Muzzle = {
+			Size = Vector3.new(1.55, 0.5, 1.55),
+			Offset = Vector3.new(0.45, -2.2, 0),
+			Color = Color3.fromRGB(44, 52, 42),
+		},
+	},
+	HandCannon = {
+		Body = {
+			Size = Vector3.new(0.6, 1.1, 0.75),
+			Offset = Vector3.new(0.1, -0.3, 0),
+			Color = Color3.fromRGB(196, 150, 72),
+		},
+		Muzzle = {
+			Size = Vector3.new(0.9, 0.8, 0.9),
+			Offset = Vector3.new(0.1, -1.2, 0),
+			Color = Color3.fromRGB(52, 54, 62),
+		},
+	},
+	Mine = {
+		Body = {
+			Size = Vector3.new(1.7, 0.4, 1.7),
+			Offset = Vector3.new(0, -0.5, 0),
+			Color = Color3.fromRGB(58, 62, 74),
+		},
+		Muzzle = {
+			Size = Vector3.new(0.6, 0.25, 0.6),
+			Offset = Vector3.new(0, -0.8, 0),
+			Color = Color3.fromRGB(255, 70, 50),
+		},
+	},
 	Pulse = {
 		Body = {
 			Size = Vector3.new(0.52, 1.32, 0.52),

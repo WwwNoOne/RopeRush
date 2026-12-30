@@ -22,6 +22,9 @@ return function(gui, context)
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Padding = UDim.new(0, 8)
 	layout.Parent = bar
+	-- Con muchas armas la barra se encoge para caber en pantallas pequeñas.
+	local scale = Instance.new("UIScale")
+	scale.Parent = bar
 	local notice = Instance.new("TextLabel")
 	notice.Name = "PickupNotice"
 	notice.AnchorPoint = Vector2.new(0.5, 1)
@@ -43,7 +46,7 @@ return function(gui, context)
 		local button = Instance.new("TextButton")
 		button.Name = "Slot" .. index
 		button.LayoutOrder = index
-		button.Size = UDim2.fromOffset(116, 46)
+		button.Size = UDim2.fromOffset(132, 46)
 		button.BackgroundColor3 = ink
 		button.Font = Enum.Font.GothamBold
 		button.TextSize = 14
@@ -71,6 +74,7 @@ return function(gui, context)
 			return
 		end
 		local list = Arsenal.slots(character)
+		scale.Scale = math.min(1, gui.AbsoluteSize.X * 0.94 / (#list * 140))
 		local current = character:GetAttribute("WeaponId")
 		for index, slot in slots do
 			local id = list[index]

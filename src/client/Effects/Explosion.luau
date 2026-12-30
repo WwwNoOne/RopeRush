@@ -285,7 +285,9 @@ return function()
 		burst.smoke:Emit(14)
 		burst.dust:Emit(12)
 		burst.sparks:Emit(26)
-		burst.sound.PlaybackSpeed = 0.85 + math.random() * 0.3
+		-- Cuanto mayor es la explosión, más grave suena.
+		burst.sound.PlaybackSpeed = (0.85 + math.random() * 0.3)
+			* math.sqrt(11 / weapon.Explosion.Radius)
 		burst.sound:Play()
 		local distance = (workspace.CurrentCamera.CFrame.Position - position).Magnitude
 		shake = math.min(1, shake + 0.75 * math.clamp(1 - distance / 110, 0, 1))

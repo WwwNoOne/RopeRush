@@ -57,6 +57,23 @@ function WeaponPath.pellets(direction, weapon, shot)
 	return list
 end
 
+-- Direcciones al azar dentro de un cono. La semilla las repite en el cliente y en el
+-- servidor.
+function WeaponPath.scatter(direction, weapon, seed)
+	if not weapon.Count then
+		return { direction }
+	end
+	local random = Random.new(seed)
+	local aim = CFrame.lookAlong(Vector3.zero, direction)
+	local list = {}
+	for index = 1, weapon.Count do
+		local open = math.rad(weapon.Scatter) * math.sqrt(random:NextNumber())
+		local turn = random:NextNumber() * math.pi * 2
+		list[index] = (aim * CFrame.Angles(0, 0, turn) * CFrame.Angles(open, 0, 0)).LookVector
+	end
+	return list
+end
+
 function WeaponPath.damage(weapon, distance)
 	local falloff = weapon.Falloff
 	if not falloff then

@@ -146,6 +146,9 @@ function Combat.SimulatePlayer(player, humanoid, root, context)
 		if weapon.Speed then
 			Projectiles.launch(player, character, root, weaponId, direction.Unit)
 		end
+		if weapon.Recoil then
+			Projectiles.shove(root, humanoid, -direction.Unit * weapon.Recoil)
+		end
 	end
 
 	local activeUntil = character:GetAttribute("AirAimUntil")

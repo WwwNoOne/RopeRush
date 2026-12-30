@@ -2,8 +2,9 @@
 return {
 	-- La primera es el arma básica de la partida. Fuera de ella se llevan todas, en
 	-- este orden de ranuras. Las de los paquetes están en Config/Pickups.
-	Loadout = { "Rocket", "Grenade", "Shotgun" },
+	Loadout = { "Rocket", "Grenade", "Shotgun", "Broken", "Bazooka", "HandCannon", "Mine" },
 	SwitchDelay = 0.25, -- Cambiar de arma no salta la recarga pendiente.
+	MaxLaunch = 150, -- Studs/s. Tope al empujón de explosiones y retroceso.
 	AirAim = {
 		Duration = 0.8,
 		GravityScale = 0.15,
@@ -68,6 +69,86 @@ return {
 			-- Provisional: la explosión incluida en Roblox, más aguda.
 			Sound = { Id = "rbxasset://sounds/impact_explosion_03.mp3", Speed = 2.3, Volume = 0.5 },
 		},
+		-- Cuatro misiles que salen en direcciones al azar.
+		Broken = {
+			Label = "Misil roto",
+			Speed = 120,
+			Range = 300,
+			Count = 4,
+			Scatter = 35, -- Grados desde el centro hasta el más desviado.
+			FireInterval = 1.6,
+			FriendlyFire = false,
+			Zoom = 0,
+			TargetZoom = 0,
+			GravityScale = 0,
+			Explosion = {
+				Radius = 9,
+				Damage = 45,
+				MinFactor = 0.25,
+				SelfFactor = 0.3,
+				Push = 70,
+				Crater = "Small",
+			},
+		},
+		-- Lento y con caída, pero su explosión es la mayor del arsenal actual.
+		Bazooka = {
+			Label = "Bazuca",
+			Speed = 105,
+			Range = 400,
+			FireInterval = 2.4,
+			FriendlyFire = false,
+			Zoom = 6,
+			TargetZoom = 9,
+			GravityScale = 0.18,
+			Explosion = {
+				Radius = 18,
+				Damage = 95,
+				MinFactor = 0.2,
+				SelfFactor = 0.4,
+				Push = 120,
+				Crater = "Large",
+			},
+		},
+		-- Una bala fuerte. El retroceso empuja al tirador: hacia abajo sirve para saltar.
+		HandCannon = {
+			Label = "Cañón de mano",
+			Damage = 60,
+			Falloff = { Near = 40, Far = 160, MinFactor = 0.4 },
+			Range = 260,
+			Recoil = 80, -- Studs/s.
+			FireInterval = 1.3,
+			FriendlyFire = false,
+			Zoom = 6,
+			TargetZoom = 9,
+			GravityScale = 0,
+			-- Provisional: la explosión incluida en Roblox, más aguda.
+			Sound = { Id = "rbxasset://sounds/impact_explosion_03.mp3", Speed = 1.6, Volume = 0.7 },
+		},
+		-- Se pega a la primera superficie y salta cuando un rival se acerca.
+		Mine = {
+			Label = "Mina",
+			Speed = 75,
+			Range = 300,
+			FireInterval = 0.9,
+			FriendlyFire = false,
+			Zoom = 0,
+			TargetZoom = 0,
+			GravityScale = 0.7,
+			Mine = {
+				Arm = 0.8, -- Desde que se pega hasta que puede saltar.
+				Trigger = 5.5, -- Hasta el centro del cuerpo, que va a unos 3 studs del suelo.
+				Life = 60,
+				Max = 3, -- Por jugador. La siguiente retira la más antigua.
+			},
+			Explosion = {
+				Radius = 12,
+				Damage = 85,
+				MinFactor = 0.25,
+				SelfFactor = 0.5,
+				Push = 95,
+				Crater = "Medium",
+			},
+		},
 		Pulse = {
 			Label = "Pulso",
 			Damage = 25,
@@ -82,7 +163,15 @@ return {
 	Controls = {
 		Fire = { Enum.KeyCode.MouseLeftButton, Enum.KeyCode.ButtonR1 },
 		NextWeapon = { Enum.KeyCode.Q, Enum.KeyCode.ButtonL1 },
-		Slots = { Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.Three, Enum.KeyCode.Four },
+		Slots = {
+			Enum.KeyCode.One,
+			Enum.KeyCode.Two,
+			Enum.KeyCode.Three,
+			Enum.KeyCode.Four,
+			Enum.KeyCode.Five,
+			Enum.KeyCode.Six,
+			Enum.KeyCode.Seven,
+		},
 	},
 	Feedback = {
 		TraceDuration = 0.085,

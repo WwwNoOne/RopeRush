@@ -9,5 +9,9 @@ return {
 	Contents = {
 		Grenade = 3,
 		Shotgun = 6,
+		Broken = 3,
+		Bazooka = 2,
+		HandCannon = 6,
+		Mine = 3,
 	},
 }

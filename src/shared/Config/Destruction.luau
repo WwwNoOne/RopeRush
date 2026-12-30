@@ -5,6 +5,30 @@ return {
 	-- Cada cráter es la unión de estas cajas: una esfera escalonada.
 	-- Las mitades de sus lados son impares para que las caras caigan en la cuadrícula.
 	Craters = {
+		Small = {
+			Reach = 7.5,
+			Boxes = {
+				Vector3.new(10, 6, 6),
+				Vector3.new(6, 10, 6),
+				Vector3.new(6, 6, 10),
+			},
+			Simple = Vector3.new(6, 6, 6),
+		},
+		Large = {
+			Reach = 11,
+			Boxes = {
+				Vector3.new(18, 6, 6),
+				Vector3.new(6, 18, 6),
+				Vector3.new(6, 6, 18),
+				Vector3.new(14, 10, 10),
+				Vector3.new(10, 14, 10),
+				Vector3.new(10, 10, 14),
+				Vector3.new(14, 14, 2),
+				Vector3.new(14, 2, 14),
+				Vector3.new(2, 14, 14),
+			},
+			Simple = Vector3.new(14, 14, 14),
+		},
 		Medium = {
 			Reach = 9, -- Radio de búsqueda; cubre la esquina más lejana ya encajada.
 			Boxes = {

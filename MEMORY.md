@@ -12,7 +12,7 @@ Fases 1 (movimiento) y 2 (destrucción y combate) con base jugable. Fase 3 (prim
 | --- | --- | --- |
 | Gancho, planeo y paredes | Escalada libre, impulsos, bordes y recogida de cable probados en Studio con teclado. Falta validar la sensación con el usuario, táctil y mando | `src/shared/Simulation/PlayerMovement.luau`, `WallGrip.luau`, `WallSurface.luau`, `src/shared/Config/Movement.luau`, `src/shared/Grapple` |
 | Animación de vuelo | Implementada por Codex | `src/shared/Simulation/FlightAnimation.luau`, `src/shared/FlightPoses.luau` |
-| Armas | Lanzamisiles (`Rocket`), granada (`Grenade`) y escopeta (`Shotgun`) con cambio de arma, zoom y guía. Probados en Studio con un jugador en PC. `Pulse` queda en la configuración | `src/shared/Simulation/Combat.luau`, `Projectiles.luau`, `src/shared/Config/Combat.luau`, `src/shared/WeaponPath.luau`, `WeaponModel.luau`, `src/server/Weapons`, `src/client/Effects`, `src/client/UI/WeaponBar.luau` |
+| Armas | Siete: `Rocket`, `Grenade`, `Shotgun`, `Broken`, `Bazooka`, `HandCannon` y `Mine`, con cambio de arma, zoom y guía. Probadas en Studio en PC. `Pulse` queda en la configuración | `src/shared/Simulation/Combat.luau`, `Projectiles.luau`, `src/shared/Config/Combat.luau`, `src/shared/WeaponPath.luau`, `WeaponModel.luau`, `src/server/Weapons`, `src/client/Effects`, `src/client/UI/WeaponBar.luau` |
 | Mapa de pruebas | Listo | `scripts/build-greybox.luau` → `maps/Greybox.rbxm` → `Workspace.Greybox` |
 | Subida de assets | Script listo y clave con permiso `asset` de lectura y escritura. Ninguna subida real hecha | `scripts/upload-asset.sh` |
 | Destrucción | Corte recto y reinicio del mapa, probados en Studio con un jugador | `src/server/Destruction/Destruction.luau`, `src/shared/Config/Destruction.luau` |
@@ -33,7 +33,7 @@ Fases 1 (movimiento) y 2 (destrucción y combate) con base jugable. Fase 3 (prim
 | Agarrarse, trepar y superar un borde | Moverse hacia la pared | Stick hacia la pared |
 | Pausar la escalada o soltarse | Dejar de avanzar o retroceder | Centrar el stick o alejarlo de la pared |
 | Preparar el tiro y soltar para disparar | Clic izquierdo | R1 |
-| Cambiar de arma | 1, 2, 3 o Q (siguiente) | L1 (siguiente) |
+| Cambiar de arma | 1 a 7 o Q (siguiente) | L1 (siguiente) |
 | Liberar el cursor | Alt | — |
 
 En táctil se mantiene **Disparar** y se suelta para tirar. Un toque dispara rápido. Las ranuras de arma son botones. L2 queda libre.
@@ -54,6 +54,8 @@ El joystick táctil controla el agarre y la escalada. Usar el salto nativo para 
 - `Grenade`: 115 studs/s, mecha de 3 s, recarga 1,4 s, radio 12, 75 de daño en el centro, 50 % a uno mismo. Ranuras en `Loadout`; añadir un arma requiere su entrada en `Weapons`, en `MODELS` de `WeaponService` y, si vuela, en `models` de `Projectiles`.
 - `Shotgun`: instantánea, 9 perdigones de 10 de daño, dispersión de 5°, alcance 90, recarga 1 s. No rompe el escenario.
 - Destrucción: el motor resuelve más o menos un corte por fotograma. Usar piezas destruibles grandes, una por pared. En Studio, `ServerStorage.ResetMap:Fire()` reconstruye el mapa.
+- `Broken`: 4 misiles en un cono de 35°, radio 9, 45 de daño cada uno. `Bazooka`: radio 18, 95 de daño, recarga 2,4 s. `HandCannon`: 60 de daño, retroceso 80. `Mine`: radio 12, 85 de daño, máximo 3 por jugador.
+- `MaxLaunch` limita a 150 studs/s los empujones. Usar `Projectiles.shove` para cualquier empujón nuevo.
 - `Pulse`: 25 de daño, alcance 350, un disparo cada 0,24 s, sin fuego amigo.
 - Pulse usa una guía recta. El zoom reduce el campo visual 6° y llega a 9° sobre enemigos o dianas `WeaponTarget`. El cálculo compartido admite arcos con `GravityScale` y `Speed`. La resolución sigue siendo instantánea.
 - Pulsar disparo en vuelo activa la ventana aérea de 0,8 s al 15 % de gravedad. Enfriamiento de 2 s desde que termina.
@@ -80,7 +82,7 @@ El joystick táctil controla el agarre y la escalada. Usar el salto nativo para 
 
 ## Por decidir
 
-- **Reparto del arsenal:** qué armas son equipables y cuáles solo de paquete. Provisional: granada y escopeta salen en paquetes.
+- **Reparto del arsenal:** qué armas son equipables y cuáles solo de paquete. Provisional: todas menos el misil salen en paquetes.
 - **Acid:** necesita un diseño propio.
 - **Papel de `Pulse`:** el lanzamisiles es ahora el arma equipada. Falta decidir si el disparo instantáneo sigue en el juego.
 
@@ -91,4 +93,4 @@ El joystick táctil controla el agarre y la escalada. Usar el salto nativo para 
 3. Recorrer el circuito completo de balanceo.
 4. Decidir si se pueden doblar esquinas trepando; ahora el jugador se detiene en el canto.
 
-**Siguiente paso propuesto:** primera tanda de armas nuevas y una ronda real entre personas.
+**Siguiente paso propuesto:** una ronda real entre personas para ajustar valores y, después, la segunda tanda de armas.

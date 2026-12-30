@@ -16,6 +16,29 @@ Historial del proyecto, con lo más reciente arriba. No se reescriben entradas a
 
 ---
 
+## 30/12/2026 — Misil roto, bazuca, cañón de mano y mina (Claude Code)
+
+**Implementado:**
+- `Broken` («Misil roto»): cuatro misiles al azar en un cono de 35°. La semilla los hace iguales en cliente y servidor.
+- `Bazooka` («Bazuca»): cohete lento con algo de caída, radio 18 y cráter `Large` de 18 studs.
+- `HandCannon` («Cañón de mano»): bala instantánea de 60 con retroceso de 80 studs/s, que sirve para saltar.
+- `Mine` («Mina»): se pega a la primera superficie, se arma en 0,8 s y salta cuando se acerca un rival. Vuelve a caer si pierde el apoyo. Máximo tres por jugador y 60 s de vida. Las explosiones cercanas la detonan. En pruebas libres también la activa quien la puso.
+- `Projectiles.luau` admite varios proyectiles por disparo, caída en cohetes y objetos a la espera. Cráteres nuevos `Small` y `Large`.
+- Las cuatro salen en paquetes y están en las ranuras 4 a 7 de las pruebas libres. La barra se encoge en pantallas pequeñas.
+
+**Decisiones del usuario:** hacer esta tanda. Todos los valores, que la mina se pegue a paredes y las explosiones en cadena son de Claude Code, por validar.
+
+**Errores y soluciones:** tres minas juntas lanzaban a 208 studs de altura → los empujones se sumaban sin límite → `MaxLaunch` de 150 studs/s para explosiones y retroceso.
+
+**Probado** en Studio con un jugador y con dos clientes locales:
+- Daño en impacto directo: cañón 60, bazuca 95, mina en vuelo 77. Mina pisada: 68.
+- Salto con el cañón: 17 studs, sin perder vida.
+- La mina ignora a su dueño durante la ronda, salta con el rival, se pega a la pared y cae si esta desaparece. Se ve verde para el dueño y roja para el rival.
+- 48 cohetes en 4 s sobre una casa: el paso del servidor no pasa de 19 ms.
+- StyLua, Selene y Rojo.
+
+**Pendiente:** equilibrio en una ronda real, latencia, táctil y mando. La mina con un compañero de equipo no se probó. Modelos y sonidos provisionales; la mina no suena al armarse.
+
 ## 30/12/2026 — Paquetes de armas y catálogo (Claude Code)
 
 **Implementado:**

@@ -136,8 +136,8 @@ Las armas que matan de un golpe entran en el juego: unas exigen precisión y otr
 | Arma | Mecánica |
 | --- | --- |
 | Missile (hecha) | Vuela recto y explota al contacto. |
-| Broken Missiles | Como el misil, pero salen cuatro en direcciones aleatorias. |
-| Bazooka | Cohete con explosión grande. |
+| Broken Missiles (hecha) | Como el misil, pero salen cuatro en direcciones aleatorias. |
+| Bazooka (hecha) | Cohete con explosión grande. |
 | Small Rockets | Ráfaga de cohetes pequeños, de dos en dos. |
 | Bouncing Rockets | Igual, pero rebotan y pueden dañar a quien dispara. |
 | Seeking Missile | Persigue al enemigo más cercano. |
@@ -146,7 +146,7 @@ Las armas que matan de un golpe entran en el juego: unas exigen precisión y otr
 | Gun, Machine Gun, Uzi | Balas débiles con distinta cadencia y recarga. |
 | Gatling Gun | Minigun: muchas balas en una ráfaga larga. |
 | Sniper Rifle | Mata de un tiro. Láser de puntería. |
-| Hand Cannon | Una bala fuerte con mucho retroceso. |
+| Hand Cannon (hecha) | Una bala fuerte con mucho retroceso. |
 | Snow Cannon | Hand Cannon de bolas de nieve, con menos retroceso. |
 | Laser | Rayo que quema y atraviesa obstáculos. |
 | Phaser | Rayos de energía. |
@@ -154,7 +154,7 @@ Las armas que matan de un golpe entran en el juego: unas exigen precisión y otr
 | Freeze Ray | Congela al rival. |
 | Grenade (hecha) | Rebota y explota a los 3 s. |
 | Dynamite | Explosión media a corta distancia. |
-| Mine | Se activa en el suelo y explota al pisarla. |
+| Mine (hecha) | Se activa en el suelo y explota al pisarla. |
 | Floating Mine | Bomba que se queda flotando en el aire. |
 | Cluster Bomb | Granada de racimo. Solo la explosión inicial rompe el mapa; los trozos no. |
 | Chiquita Bomb | Racimo de bananas. La explosión inicial solo las dispersa; cada banana hace mucho daño y rompe el mapa. |
