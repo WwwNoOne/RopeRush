@@ -16,6 +16,28 @@ Historial del proyecto, con lo más reciente arriba. No se reescriben entradas a
 
 ---
 
+## 30/12/2026 — Escopeta (Claude Code)
+
+**Implementado:**
+- `Shotgun` en `Config/Combat.luau`: 9 perdigones de impacto instantáneo, 5° de dispersión y menos daño con la distancia. No rompe el escenario.
+- `WeaponPath.pellets` reparte los perdigones con un patrón fijo que gira con el número de disparo. El cliente dibuja al instante los mismos rayos que resuelve el servidor, y `WeaponImpact` desaparece.
+- `WeaponShots` cuenta los disparos de todas las armas desde `Simulation/Combat.luau`.
+- Al preparar el tiro, el anillo muestra el tamaño real de la dispersión. Sonido provisional: la explosión incluida en Roblox, más aguda.
+
+**Decisiones del usuario:** guardar la granada y seguir con la escopeta. Omitir las Dirtball. Los valores son de Claude Code, por validar.
+
+**Probado** en Studio con un jugador en PC y maniquíes, con disparos reales:
+
+| Distancia (studs) | 4 | 8 | 14 | 20 | 30 | 45 | 60 | 80 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Daño | 90 | 90 | 70 | 64 | 30 | 15 | 6 | 5 |
+
+- Nueve trazas por disparo, sin duplicados. Machacar el botón da un disparo por segundo.
+- El misil conserva la predicción y la numeración de disparos.
+- StyLua, Selene y Rojo.
+
+**Pendiente:** varios jugadores, latencia, mando y táctil. No se ha escuchado el sonido. Modelo provisional.
+
 ## 30/12/2026 — Granada y cambio de arma (Claude Code)
 
 **Implementado:**

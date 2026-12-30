@@ -39,6 +39,33 @@ function WeaponPath.cast(origin, direction, weapon, params, points)
 	return nil, position
 end
 
+-- Direcciones de cada perdigón. El número de disparo gira el patrón, así que el
+-- cliente dibuja los mismos que resuelve el servidor.
+function WeaponPath.pellets(direction, weapon, shot)
+	local count = weapon.Pellets or 1
+	if count == 1 then
+		return { direction }
+	end
+	local aim = CFrame.lookAlong(Vector3.zero, direction)
+	local list = {}
+	for index = 0, count - 1 do
+		-- Espiral: reparte los perdigones por igual en todo el círculo.
+		local open = math.rad(weapon.Spread) * math.sqrt(index / (count - 1))
+		local turn = index * 2.39996 + shot * 1.7
+		list[index + 1] = (aim * CFrame.Angles(0, 0, turn) * CFrame.Angles(open, 0, 0)).LookVector
+	end
+	return list
+end
+
+function WeaponPath.damage(weapon, distance)
+	local falloff = weapon.Falloff
+	if not falloff then
+		return weapon.Damage
+	end
+	local t = math.clamp((distance - falloff.Near) / (falloff.Far - falloff.Near), 0, 1)
+	return weapon.Damage * (1 - (1 - falloff.MinFactor) * t)
+end
+
 -- Decide si el arma de un jugador afecta a otro. Sin dueño conocido afecta a todos.
 function WeaponPath.hostile(player, target, weapon)
 	return not player

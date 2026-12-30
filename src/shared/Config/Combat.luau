@@ -2,7 +2,7 @@
 return {
 	-- Armas disponibles, en el orden de las ranuras. Se empieza con la primera.
 	-- Provisional: en la partida las entregarán los paquetes.
-	Loadout = { "Rocket", "Grenade" },
+	Loadout = { "Rocket", "Grenade", "Shotgun" },
 	SwitchDelay = 0.25, -- Cambiar de arma no salta la recarga pendiente.
 	AirAim = {
 		Duration = 0.8,
@@ -51,6 +51,22 @@ return {
 				Push = 80,
 				Crater = "Medium",
 			},
+		},
+		-- Impacto instantáneo. Mata casi de un tiro pegado al rival y apenas araña de lejos.
+		Shotgun = {
+			Label = "Escopeta",
+			Pellets = 9,
+			Spread = 5, -- Grados desde el centro hasta el perdigón más abierto.
+			Damage = 10, -- Por perdigón, hasta Falloff.Near.
+			Falloff = { Near = 14, Far = 60, MinFactor = 0.25 },
+			Range = 90,
+			FireInterval = 1,
+			FriendlyFire = false,
+			Zoom = 3,
+			TargetZoom = 5,
+			GravityScale = 0,
+			-- Provisional: la explosión incluida en Roblox, más aguda.
+			Sound = { Id = "rbxasset://sounds/impact_explosion_03.mp3", Speed = 2.3, Volume = 0.5 },
 		},
 		Pulse = {
 			Label = "Pulso",

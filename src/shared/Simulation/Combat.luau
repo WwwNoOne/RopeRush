@@ -115,6 +115,7 @@ function Combat.SimulatePlayer(player, humanoid, root, context)
 		character:SetAttribute("WeaponNextFire", now + weapon.FireInterval)
 		character:SetAttribute("WeaponShotDirection", direction.Unit)
 		character:SetAttribute("WeaponShotAt", now)
+		character:SetAttribute("WeaponShots", (character:GetAttribute("WeaponShots") or 0) + 1)
 		if weapon.Speed then
 			Projectiles.launch(player, character, root, weaponId, direction.Unit)
 		end

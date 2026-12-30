@@ -90,12 +90,10 @@ function Projectiles.launch(player, character, root, weaponId, direction)
 		return
 	end
 	local weapon = Config.Weapons[weaponId]
-	local shot = (character:GetAttribute("WeaponShots") or 0) + 1
-	character:SetAttribute("WeaponShots", shot)
 	local item = model:Clone()
 	item.CFrame = CFrame.lookAlong(root.Position + MUZZLE, direction)
 	item:SetAttribute("Owner", player.UserId)
-	item:SetAttribute("Shot", shot)
+	item:SetAttribute("Shot", character:GetAttribute("WeaponShots"))
 	item:SetAttribute("Weapon", weaponId)
 	if weapon.Fuse then
 		item:SetAttribute("Velocity", direction * weapon.Speed)

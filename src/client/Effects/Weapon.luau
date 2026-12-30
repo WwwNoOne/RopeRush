@@ -23,23 +23,55 @@ local function visual(name)
 	return part
 end
 
--- Una línea corta muestra el trayecto confirmado por el servidor a todos los jugadores.
-local function showShot(character)
-	local endpoint = character:GetAttribute("WeaponImpact")
-	local muzzle = WeaponModel.muzzle(character)
-	if not endpoint or not muzzle then
-		return
-	end
-	local origin = muzzle.Position
+local function streak(origin, endpoint, hit)
 	local distance = (endpoint - origin).Magnitude
 	if distance < 0.05 then
 		return
 	end
-	local line = visual("PulseTrace")
+	local line = visual("ShotTrace")
 	line.Size = Vector3.new(0.06, 0.06, distance)
 	line.CFrame = CFrame.lookAt(origin, endpoint) * CFrame.new(0, 0, -distance / 2)
 	line.Parent = workspace
 	Debris:AddItem(line, Config.Feedback.TraceDuration)
+	if hit then
+		local spark = visual("ShotSpark")
+		spark.Shape = Enum.PartType.Ball
+		spark.Size = Vector3.one * 0.45
+		spark.Position = endpoint
+		spark.Parent = workspace
+		Debris:AddItem(spark, Config.Feedback.TraceDuration * 1.6)
+	end
+end
+
+-- Trazas de los disparos instantáneos, las mismas que resuelve el servidor. El jugador
+-- local las ve al predecir su disparo. Nunca deciden el daño.
+local function showShot(character)
+	local weapon = Config.Weapons[character:GetAttribute("WeaponId")]
+	local direction = character:GetAttribute("WeaponShotDirection")
+	local muzzle = WeaponModel.muzzle(character)
+	local head = character:FindFirstChild("Head")
+	if not weapon or weapon.Speed or not direction or not muzzle or not head then
+		return
+	end
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { character }
+	params.IgnoreWater = true
+	for _, pellet in WeaponPath.pellets(direction, weapon, character:GetAttribute("WeaponShots")) do
+		local hit, endpoint = WeaponPath.cast(head.Position, pellet, weapon, params)
+		streak(muzzle.Position, endpoint, hit)
+	end
+	if weapon.Sound then
+		local sound = Instance.new("Sound")
+		sound.SoundId = weapon.Sound.Id
+		sound.PlaybackSpeed = weapon.Sound.Speed * (0.95 + math.random() * 0.1)
+		sound.Volume = weapon.Sound.Volume
+		sound.RollOffMinDistance = 15
+		sound.RollOffMaxDistance = 220
+		sound.Parent = head
+		sound:Play()
+		Debris:AddItem(sound, 2)
+	end
 end
 
 -- Dibuja solo hasta el primer impacto. El primer tramo sale del cañón visible.
@@ -95,7 +127,14 @@ local function createGuide(gui, crosshair)
 		end
 		used = #points
 		local screen, visible = camera:WorldToViewportPoint(endpoint)
-		ring.Visible = hit ~= nil and visible
+		-- Con dispersión, el anillo mide el círculo donde caen los perdigones.
+		local size = 19
+		if weapon.Spread then
+			local view = math.tan(math.rad(camera.FieldOfView / 2))
+			size = math.tan(math.rad(weapon.Spread)) / view * camera.ViewportSize.Y
+		end
+		ring.Size = UDim2.fromOffset(size, size)
+		ring.Visible = visible and (hit ~= nil or weapon.Spread ~= nil)
 		ring.Position = UDim2.fromOffset(screen.X, screen.Y)
 		outline.Color = color
 		folder.Parent = workspace
@@ -104,8 +143,14 @@ local function createGuide(gui, crosshair)
 end
 
 local function watchCharacter(character)
-	character:GetAttributeChangedSignal("WeaponResolvedAt"):Connect(function()
-		showShot(character)
+	-- Una corrección puede repetir la cuenta: cada disparo se muestra una sola vez.
+	local shown = character:GetAttribute("WeaponShots") or 0
+	character:GetAttributeChangedSignal("WeaponShots"):Connect(function()
+		local shot = character:GetAttribute("WeaponShots") or 0
+		if shot > shown then
+			shown = shot
+			showShot(character)
+		end
 	end)
 end
 

@@ -31,6 +31,18 @@ local MODELS = {
 			Color = Color3.fromRGB(215, 230, 242),
 		},
 	},
+	Shotgun = {
+		Body = {
+			Size = Vector3.new(0.6, 2.3, 0.6),
+			Offset = Vector3.new(0.2, -0.3, 0),
+			Color = Color3.fromRGB(110, 72, 46),
+		},
+		Muzzle = {
+			Size = Vector3.new(0.75, 1.1, 0.4),
+			Offset = Vector3.new(0.2, -1.95, 0),
+			Color = Color3.fromRGB(44, 48, 58),
+		},
+	},
 	Pulse = {
 		Body = {
 			Size = Vector3.new(0.52, 1.32, 0.52),
@@ -83,7 +95,7 @@ local function equip(character)
 	WeaponModel.show(character)
 end
 
--- El rayo físico sale del personaje en el servidor. Nunca se recibe una víctima.
+-- Los rayos salen del personaje en el servidor. Nunca se recibe una víctima.
 local function resolveShot(player, character, shotAt)
 	local weapon = Config.Weapons[character:GetAttribute("WeaponId")]
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
@@ -107,17 +119,24 @@ local function resolveShot(player, character, shotAt)
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.FilterDescendantsInstances = { character }
 	params.IgnoreWater = true
-	local hit, endpoint = WeaponPath.cast(head.Position, direction.Unit, weapon, params)
-	local victim = hit and WeaponPath.enemy(player, hit.Instance, weapon)
-	if victim then
+	-- Suma los perdigones de cada víctima y aplica el daño de una vez.
+	local damage = {}
+	local shot = character:GetAttribute("WeaponShots") or 0
+	for _, pellet in WeaponPath.pellets(direction.Unit, weapon, shot) do
+		local hit = WeaponPath.cast(head.Position, pellet, weapon, params)
+		local victim = hit and WeaponPath.enemy(player, hit.Instance, weapon)
+		if victim then
+			damage[victim] = (damage[victim] or 0) + WeaponPath.damage(weapon, hit.Distance)
+		end
+	end
+	for victim, amount in damage do
 		-- Solo el servidor aplica daño y comprueba la protección de reaparición.
 		local before = victim.Health
-		victim:TakeDamage(weapon.Damage)
+		victim:TakeDamage(amount)
 		if victim.Health < before then
 			character:SetAttribute("WeaponHitAt", shotAt)
 		end
 	end
-	return endpoint
 end
 
 -- Arma visible de cada personaje.
@@ -137,8 +156,7 @@ local function resolveShots()
 		local shotAt = root and character:GetAttribute("WeaponShotAt")
 		if shotAt and shotAt ~= character:GetAttribute("WeaponResolvedAt") then
 			-- Consume también los rechazos para no repetirlos tras un cambio de estado.
-			local impact = resolveShot(player, character, shotAt)
-			character:SetAttribute("WeaponImpact", impact)
+			resolveShot(player, character, shotAt)
 			character:SetAttribute("WeaponResolvedAt", shotAt)
 		end
 	end
