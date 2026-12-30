@@ -1,7 +1,7 @@
 -- Segundos, studs y puntos de salud. El servidor elige la definición equipada.
 return {
-	-- Armas disponibles, en el orden de las ranuras. Se empieza con la primera.
-	-- Provisional: en la partida las entregarán los paquetes.
+	-- La primera es el arma básica de la partida. Fuera de ella se llevan todas, en
+	-- este orden de ranuras. Las de los paquetes están en Config/Pickups.
 	Loadout = { "Rocket", "Grenade", "Shotgun" },
 	SwitchDelay = 0.25, -- Cambiar de arma no salta la recarga pendiente.
 	AirAim = {

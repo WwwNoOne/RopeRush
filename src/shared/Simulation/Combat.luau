@@ -1,5 +1,6 @@
 local Config = require(script.Parent.Parent.Config.Combat)
 local Projectiles = require(script.Parent.Projectiles)
+local Arsenal = require(script.Parent.Parent.Arsenal)
 local AirAim = Config.AirAim
 local Combat = {}
 Combat.Actions = {
@@ -34,6 +35,24 @@ function Combat.aimVelocity(velocity, dt)
 	return velocity + Vector3.yAxis * (workspace.Gravity * (1 - AirAim.GravityScale) * dt)
 end
 
+-- Tira el arma del paquete al vaciarse. Espera a la recarga: el servidor resuelve el
+-- último disparo con el arma que sigue en la mano.
+local function discard(character)
+	local box = character:GetAttribute("WeaponBox")
+	if
+		not box
+		or (character:GetAttribute("WeaponAmmo") or 0) > 0
+		or time() < (character:GetAttribute("WeaponNextFire") or 0)
+	then
+		return
+	end
+	if character:GetAttribute("WeaponId") == box then
+		character:SetAttribute("WeaponId", Config.Loadout[1])
+	end
+	character:SetAttribute("WeaponBox", nil)
+	character:SetAttribute("WeaponAmmo", nil)
+end
+
 -- Cambia de arma una vez por pulsación. WeaponPick guarda la tecla del paso anterior.
 local function switch(character, humanoid, context)
 	local pick = 0
@@ -52,13 +71,14 @@ local function switch(character, humanoid, context)
 		return
 	end
 	character:SetAttribute("WeaponPick", pick)
-	local current = table.find(Config.Loadout, character:GetAttribute("WeaponId"))
+	local slots = Arsenal.slots(character)
+	local current = table.find(slots, character:GetAttribute("WeaponId"))
 	if pick == 0 or not current or humanoid.Health <= 0 then
 		return
 	end
-	local target = pick == -1 and current % #Config.Loadout + 1 or pick
-	if target ~= current then
-		character:SetAttribute("WeaponId", Config.Loadout[target])
+	local target = pick == -1 and current % #slots + 1 or pick
+	if target ~= current and slots[target] then
+		character:SetAttribute("WeaponId", slots[target])
 		character:SetAttribute(
 			"WeaponNextFire",
 			math.max(character:GetAttribute("WeaponNextFire") or 0, time() + Config.SwitchDelay)
@@ -78,6 +98,7 @@ function Combat.SimulatePlayer(player, humanoid, root, context)
 		Combat.endAim(root)
 		return
 	end
+	discard(character)
 	switch(character, humanoid, context)
 	-- Una pulsación prepara el tiro. Soltar confirma la última dirección válida.
 	local down = fire:GetState()
@@ -110,8 +131,14 @@ function Combat.SimulatePlayer(player, humanoid, root, context)
 	elseif released then
 		character:SetAttribute("WeaponPrepared", nil)
 	end
-	local fired = released and now >= (character:GetAttribute("WeaponNextFire") or 0)
+	local ammo = Arsenal.ammo(character, weaponId)
+	local fired = released
+		and now >= (character:GetAttribute("WeaponNextFire") or 0)
+		and (ammo == nil or ammo > 0)
 	if fired then
+		if ammo then
+			character:SetAttribute("WeaponAmmo", ammo - 1)
+		end
 		character:SetAttribute("WeaponNextFire", now + weapon.FireInterval)
 		character:SetAttribute("WeaponShotDirection", direction.Unit)
 		character:SetAttribute("WeaponShotAt", now)

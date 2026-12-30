@@ -16,6 +16,32 @@ Historial del proyecto, con lo más reciente arriba. No se reescriben entradas a
 
 ---
 
+## 30/12/2026 — Paquetes de armas y catálogo (Claude Code)
+
+**Implementado:**
+- `src/server/Round/Pickups.luau`: durante la ronda aparecen paquetes en los puntos `PickupSpawn`. El primero a los 6 s, después uno cada 12–20 s, tres a la vez como máximo y nunca dos veces seguidas en el mismo punto. El servidor sortea el contenido y se lo da al jugador más cercano.
+- `src/shared/Arsenal.luau`: en la partida se lleva el misil y una sola arma de paquete. Fuera, las tres sin límite.
+- Munición en `Simulation/Combat.luau`. Al vaciarse se vuelve al misil. Se pierde al morir.
+- Cliente: `Effects/Pickup.luau` (caja y aviso «?» que se ve a través de las paredes) y `UI/WeaponBar.luau` con munición y nombre de lo recogido.
+- Valores en `Config/Pickups.luau`: granada ×3 y escopeta ×6.
+- Catálogo completo en `GDD.md` 5.1.
+
+**Decisiones del usuario:**
+- Explicó Shotgun, Gatling Gun, Cluster Bomb, Chiquita Bomb, Broken Missiles, Floating Mine, Acid y Chainsaw. El ácido necesita diseño propio.
+- Fuera Bat, Sickle y Teleport Orb.
+- Las armas que matan al instante entran: unas exigen precisión y otras solo aparecen en paquetes, sin poder equiparlas fuera del mapa.
+- Tiempos, munición y la regla de una sola arma de paquete son de Claude Code, por validar.
+
+**Errores y soluciones:** el aviso «?» con `BillboardGui.AlwaysOnTop` no aparecía en las capturas de Studio → no se aclaró si es un límite de la captura → se dibuja en el HUD.
+
+**Probado** en Studio con dos clientes locales y con un jugador:
+- Dos jugadores sobre el mismo paquete: se lo lleva el más cercano.
+- Disparos con el ratón: gasta munición, el último tiro hace daño y vuelve al misil al recargar.
+- Muerte, límite de tres y limpieza al acabar la ronda. Teclas 1, 3 y Q.
+- StyLua, Selene y Rojo.
+
+**Pendiente:** ritmo y munición en una ronda real, latencia, táctil y mando. Sin sonido al recoger. Repartir las armas entre equipables y solo de paquete, y crear la selección previa a la partida.
+
 ## 30/12/2026 — Colina y puntuación (Claude Code)
 
 **Implementado:**

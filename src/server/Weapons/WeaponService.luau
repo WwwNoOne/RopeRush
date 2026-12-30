@@ -80,7 +80,7 @@ local function mount(hand, parent, name, model)
 end
 
 -- El servidor entrega las armas en cada vida. Cambiar entre ellas es de la simulación.
-local function equip(character)
+local function equip(player, character)
 	local root = character:WaitForChild("HumanoidRootPart", 10)
 	local hand = character:WaitForChild("RightHand", 5) or character:FindFirstChild("Right Arm")
 	if not root or not hand or not character.Parent or character:GetAttribute("WeaponId") then
@@ -91,6 +91,8 @@ local function equip(character)
 		local body = mount(hand, hand, id, model.Body)
 		mount(hand, body, "Muzzle", model.Muzzle)
 	end
+	-- En la partida solo se aparece con el arma básica. El resto sale de los paquetes.
+	character:SetAttribute("WeaponMatch", player.Team ~= nil or nil)
 	character:SetAttribute("WeaponId", Config.Loadout[1])
 	WeaponModel.show(character)
 end
@@ -163,9 +165,11 @@ local function resolveShots()
 end
 
 local function watch(player)
-	player.CharacterAdded:Connect(equip)
+	player.CharacterAdded:Connect(function(character)
+		equip(player, character)
+	end)
 	if player.Character then
-		task.spawn(equip, player.Character)
+		task.spawn(equip, player, player.Character)
 	end
 end
 

@@ -7,6 +7,7 @@ local Teams = game:GetService("Teams")
 local Config = require(game.ReplicatedStorage.Shared.Config.Round)
 local Destruction = require(script.Parent.Parent.Destruction.Destruction)
 local Hill = require(script.Parent.Hill)
+local Pickups = require(script.Parent.Pickups)
 local TICK = 0.2
 local PAD_HEIGHT = 9 -- Altura sobre la plataforma en la que cuenta como pisada.
 
@@ -186,6 +187,7 @@ local function begin()
 	local list = queue()
 	assign(list)
 	setPhase("Playing", Config.Duration)
+	Pickups.start()
 	for _, player in list do
 		task.spawn(spawnPlayer, player)
 	end
@@ -197,6 +199,7 @@ local function finish(survivor)
 	local winner = survivor or (blue > red and "Blue") or (red > blue and "Red") or "Draw"
 	state:SetAttribute("Winner", winner)
 	state:SetAttribute("Hill", "")
+	Pickups.stop()
 	setPhase("Results", Config.Results)
 end
 

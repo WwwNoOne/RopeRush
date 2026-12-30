@@ -18,7 +18,7 @@ Fases 1 (movimiento) y 2 (destrucción y combate) con base jugable. Fase 3 (prim
 | Destrucción | Corte recto y reinicio del mapa, probados en Studio con un jugador | `src/server/Destruction/Destruction.luau`, `src/shared/Config/Destruction.luau` |
 | Equipos y ronda | Ciclo completo, reparto, entrada tardía, abandono y daño entre equipos probados en Studio con hasta cuatro clientes locales | `src/server/Round/RoundService.luau`, `src/shared/Config/Round.luau`, `src/client/UI/RoundHud.luau`, `src/client/Effects/TeamOutline.luau` |
 | Colina y puntuación | Control, disputa y meta probados con dos clientes locales. Falta validar los valores jugando | `src/server/Round/Hill.luau`, `src/client/Effects/Hill.luau` |
-| Paquetes de armas | Sin empezar. Los puntos `PickupSpawn` ya están en el mapa | — |
+| Paquetes de armas | Aparición, sorteo, munición y pérdida al morir probados con dos clientes locales | `src/server/Round/Pickups.luau`, `src/shared/Config/Pickups.luau`, `src/shared/Arsenal.luau`, `src/client/Effects/Pickup.luau` |
 
 ## Controles actuales
 
@@ -58,6 +58,7 @@ El joystick táctil controla el agarre y la escalada. Usar el salto nativo para 
 - Pulse usa una guía recta. El zoom reduce el campo visual 6° y llega a 9° sobre enemigos o dianas `WeaponTarget`. El cálculo compartido admite arcos con `GravityScale` y `Speed`. La resolución sigue siendo instantánea.
 - Pulsar disparo en vuelo activa la ventana aérea de 0,8 s al 15 % de gravedad. Enfriamiento de 2 s desde que termina.
 - Ronda: se entra pisando `JoinPad`. En Studio basta un jugador. Para adelantar una prueba, cambiar `EndsAt` de `ReplicatedStorage.RoundState` en el servidor.
+- En la partida se lleva la primera arma de `Loadout` y una de paquete. Fuera de ella, todo `Loadout` sin límite. Para que un arma salga en paquetes, añadirla a `Contents` en `Config/Pickups.luau`.
 - Colina: un punto por segundo de control sin rivales, meta de 100. `RoundState.Hill` indica quién la tiene.
 - Prueba con varios jugadores: desde Edit, `StudioTestService:ExecuteMultiplayerTestAsync(2)` dentro de `task.spawn`. Servidor y clientes aparecen en `list_roblox_studios` sin nombre, pero responden a `execute_luau`. `AddPlayers` añade más y `EndTest` lo cierra todo; ambos se llaman desde el servidor. Con cuatro clientes la memoria del equipo queda justa.
 - `CharacterAutoLoads` está desactivado por código: solo `RoundService` crea personajes.
@@ -71,13 +72,16 @@ El joystick táctil controla el agarre y la escalada. Usar el salto nativo para 
 - Server Authority para el movimiento y el gancho.
 - Las paredes y bordes usan la dirección y el salto existentes. El gancho sigue siendo el desplazamiento principal.
 - Destrucción por corte recto: `SubtractAsync` en el servidor con un cortador escalonado, encajado en una cuadrícula de 2 studs alineada con cada pared. Solo se rompe lo etiquetado `Destructible`; lo que se queda sin apoyo sigue flotando.
-- Arsenal con las armas de Annelids como referencia de mecánicas. La primera es el lanzamisiles. Las Dirtball (armas que crean terreno) quedan fuera.
+- Arsenal con las armas de Annelids como referencia de mecánicas. El catálogo y la mecánica de cada una están en `GDD.md` 5.1. Fuera: Dirtball, Bat, Sickle y Teleport Orb.
+- Hay armas equipables fuera de la partida y armas que solo salen en paquetes. Las que matan de un golpe entran en el juego.
 - Las pruebas de física, armas y mecánicas iniciales se hacen en un mapa greybox.
 - El arma controla el zoom y la guía de trayectoria sin botón de apuntado independiente.
 - Codex y Claude Code trabajan sobre el mismo repositorio, con bitácora y memoria compartidas.
 
 ## Por decidir
 
+- **Reparto del arsenal:** qué armas son equipables y cuáles solo de paquete. Provisional: granada y escopeta salen en paquetes.
+- **Acid:** necesita un diseño propio.
 - **Papel de `Pulse`:** el lanzamisiles es ahora el arma equipada. Falta decidir si el disparo instantáneo sigue en el juego.
 
 ## Pendiente
@@ -87,4 +91,4 @@ El joystick táctil controla el agarre y la escalada. Usar el salto nativo para 
 3. Recorrer el circuito completo de balanceo.
 4. Decidir si se pueden doblar esquinas trepando; ahora el jugador se detiene en el canto.
 
-**Siguiente paso propuesto:** paquetes de armas y, después, una ronda real entre personas.
+**Siguiente paso propuesto:** primera tanda de armas nuevas y una ronda real entre personas.

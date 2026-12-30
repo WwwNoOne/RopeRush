@@ -21,6 +21,7 @@ gui.ResetOnSpawn = false
 gui.IgnoreGuiInset = true
 gui.Parent = player:WaitForChild("PlayerGui")
 task.spawn(require(script.UI.RoundHud), gui)
+require(script.Effects.Pickup)(gui)
 local mint = Color3.fromRGB(80, 255, 222)
 local ink = Color3.fromRGB(18, 31, 54)
 local function round(item, color)

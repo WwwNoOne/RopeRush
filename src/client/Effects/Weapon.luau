@@ -221,7 +221,7 @@ return function(gui, crosshair, context)
 		end
 		-- El modelo cambia con la predicción local, sin esperar al servidor.
 		local weaponId = character:GetAttribute("WeaponId")
-		updateBar(weaponId)
+		updateBar(character)
 		if weaponId ~= shownId then
 			shownId = weaponId
 			WeaponModel.show(character)

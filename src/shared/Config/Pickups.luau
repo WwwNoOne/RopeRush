@@ -1,0 +1,13 @@
+-- Paquetes de armas. Tiempos en segundos. Punto de partida del GDD, por validar jugando.
+return {
+	First = 6, -- Desde el inicio de la ronda.
+	Interval = { 12, 20 },
+	MaxActive = 3,
+	Radius = 6, -- Distancia a la que se recoge.
+	Height = 3.2, -- Altura del paquete sobre su plataforma.
+	-- Arma -> munición. El contenido se sortea al abrirlo.
+	Contents = {
+		Grenade = 3,
+		Shotgun = 6,
+	},
+}

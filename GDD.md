@@ -126,16 +126,55 @@ El combate será arcade y estilizado, sin realismo innecesario. Se buscará que 
 
 En el aire, la pulsación abre una ventana de 0,8 s al 15 % de gravedad y conserva el impulso horizontal. Disparar, aterrizar, engancharse o agarrarse a una pared termina esa ventana. El enfriamiento dura 2 s desde el cierre. Mantener el botón después permite seguir preparando el tiro con gravedad normal.
 
-Propuesta para la primera versión:
+**Arsenal.** Se toman las mecánicas de Annelids, con nombres, modelos y valores propios. Dos categorías:
 
-| Tipo | Función en el juego |
+- **Equipables:** se eligen fuera de la partida.
+- **Solo de paquete:** aparecen al azar en el mapa y no se pueden equipar fuera.
+
+Las armas que matan de un golpe entran en el juego: unas exigen precisión y otras solo salen en paquetes. Falta repartir cada arma entre las dos categorías.
+
+| Arma | Mecánica |
 | --- | --- |
-| Lanzador básico | Arma disponible al reaparecer; comportamiento sencillo y predecible. |
-| Proyectil expansivo | Armamento especial con efecto de área sobre bloques destruibles. |
-| Proyectil de impulso | Permite desplazar a jugadores y generar oportunidades de movimiento. |
-| Proyectil rebotador | Proyectil ficticio que introduce una interacción distinta con el escenario. |
+| Missile (hecha) | Vuela recto y explota al contacto. |
+| Broken Missiles | Como el misil, pero salen cuatro en direcciones aleatorias. |
+| Bazooka | Cohete con explosión grande. |
+| Small Rockets | Ráfaga de cohetes pequeños, de dos en dos. |
+| Bouncing Rockets | Igual, pero rebotan y pueden dañar a quien dispara. |
+| Seeking Missile | Persigue al enemigo más cercano. |
+| Guided Missile | El jugador lo dirige en vuelo. |
+| Shotgun (hecha) | Los proyectiles salen juntos y se dispersan con la distancia. |
+| Gun, Machine Gun, Uzi | Balas débiles con distinta cadencia y recarga. |
+| Gatling Gun | Minigun: muchas balas en una ráfaga larga. |
+| Sniper Rifle | Mata de un tiro. Láser de puntería. |
+| Hand Cannon | Una bala fuerte con mucho retroceso. |
+| Snow Cannon | Hand Cannon de bolas de nieve, con menos retroceso. |
+| Laser | Rayo que quema y atraviesa obstáculos. |
+| Phaser | Rayos de energía. |
+| Energy Ring | Daña y desvía proyectiles. |
+| Freeze Ray | Congela al rival. |
+| Grenade (hecha) | Rebota y explota a los 3 s. |
+| Dynamite | Explosión media a corta distancia. |
+| Mine | Se activa en el suelo y explota al pisarla. |
+| Floating Mine | Bomba que se queda flotando en el aire. |
+| Cluster Bomb | Granada de racimo. Solo la explosión inicial rompe el mapa; los trozos no. |
+| Chiquita Bomb | Racimo de bananas. La explosión inicial solo las dispersa; cada banana hace mucho daño y rompe el mapa. |
+| Bomber | Suelta bombas en línea recta. |
+| Nuclear Bomb | Arrasa casi todo el mapa. |
+| Napalm | Al poco de lanzarlo esparce llamas. |
+| Molotov | Fuego que también prende el gas. |
+| Flamethrower | Fuego a corta distancia. |
+| Poison Gas | Nube dañina e inflamable. |
+| Acid | Líquido que daña y se queda en el suelo. Diseño propio pendiente. |
+| Stun Grenade | Ciega sin hacer daño. |
+| Axe | Se lanza en arco. Mucho daño a un solo rival. |
+| Lightstick | Corto alcance, casi siempre mortal. |
+| Chainsaw | Sierra giratoria que lanza proyectiles. |
+| Bee Hive | Suelta abejas con daño continuo. |
+| Nyan Taco | Rebota por el mapa y mata al tocar. |
 
-Los comportamientos son ejemplos de diseño, no un catálogo definitivo. Se priorizará implementar pocos tipos completos y equilibrados antes que una gran cantidad de variantes. Los parámetros de daño, alcance, cadencia, munición y efecto sobre el terreno serán configurables.
+Fuera del juego: Dirtball, Maximal Dirtball, Bat, Sickle y Teleport Orb.
+
+Se añaden en tandas pequeñas y probadas. El lanzamiento no espera a tenerlas todas.
 
 ### 5.2 Paquetes de armamento
 
@@ -143,7 +182,7 @@ Los comportamientos son ejemplos de diseño, no un catálogo definitivo. Se prio
 - Los jugadores compiten por recogerlos.
 - Su contenido puede ser aleatorio y ofrecer armamento especial con comportamientos más interesantes que los del equipamiento inicial.
 - La aparición podrá indicarse mediante un efecto visual y sonoro.
-- Propuesta: armamento especial con munición limitada y pérdida de ese equipamiento al reaparecer.
+- Prototipo: contenido oculto y al azar, munición limitada, una sola arma de paquete a la vez y pérdida al morir.
 
 El sistema debe evitar que una sola posición o equipo monopolice todos los paquetes. Los puntos de aparición no deben quedar inaccesibles tras destruir el terreno y deben poder alcanzarse mediante varias rutas.
 
@@ -372,6 +411,7 @@ El MVP es una versión jugable de principio a fin, no una versión completa de t
 
 ### Cambios
 
+- **30/12/2026.** Catálogo de armas con la mecánica de cada una, separadas en equipables y solo de paquete. Fuera Dirtball, Bat, Sickle y Teleport Orb.
 - **30/12/2026.** Destrucción por corte recto sobre piezas grandes. Solo se rompe lo marcado como destruible y lo que pierde el apoyo sigue flotando. El arsenal toma como referencia las mecánicas de Annelids y empieza por el lanzamisiles.
 - **30/12/2026.** Escalada libre, impulsos en pared y recogida de cable para llegar a lugares altos.
 - **30/12/2026.** Se incorpora el movimiento contextual en paredes y bordes con los controles existentes.
