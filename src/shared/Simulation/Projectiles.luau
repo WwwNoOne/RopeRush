@@ -1,0 +1,299 @@
+-- Vuelo, rebotes, impacto y empuje de misiles y granadas. Daño, destrucción y
+-- efectos van fuera.
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local Config = require(script.Parent.Parent.Config.Combat)
+local WeaponPath = require(script.Parent.Parent.WeaponPath)
+local WallGrip = require(script.Parent.WallGrip)
+local Projectiles = {}
+local FOLDER = "Projectiles"
+local MUZZLE = Vector3.new(0, 1.5, 0) -- Altura de la cabeza sin depender de la animación.
+local UP = Vector3.yAxis
+-- Un rayo no detecta la superficie donde termina o empieza justo. Cada tramo pisa el
+-- anterior para que ningún misil la atraviese.
+local OVERLAP = 0.2
+local RADIUS = 0.55 -- De la granada.
+local SKIN = 0.03 -- Separación con la superficie: un barrido no ve lo que ya toca.
+
+-- El cliente puede registrar aquí el efecto de los impactos que predice.
+Projectiles.onImpact = nil
+
+local function body(name, size, color)
+	local part = Instance.new("Part")
+	part.Name = name
+	part.Size = size
+	part.Color = color
+	part.Material = Enum.Material.SmoothPlastic
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanQuery = false
+	part.CanTouch = false
+	part.CastShadow = false
+	return part
+end
+
+local function trail(part, offset, height, lifetime, from, to)
+	local top, bottom = Instance.new("Attachment"), Instance.new("Attachment")
+	top.Name, bottom.Name = "Top", "Bottom"
+	top.Position = offset + UP * height
+	bottom.Position = offset - UP * height
+	top.Parent, bottom.Parent = part, part
+	local item = Instance.new("Trail")
+	item.Name = "Flame"
+	item.Attachment0, item.Attachment1 = top, bottom
+	item.Lifetime = lifetime
+	item.FaceCamera = true
+	item.LightEmission = 1
+	item.Color = ColorSequence.new(from, to)
+	item.Transparency = NumberSequence.new(0, 1)
+	item.Parent = part
+end
+
+local function rocketModel()
+	local part = body("Rocket", Vector3.new(0.8, 0.8, 2.6), Color3.fromRGB(235, 90, 60))
+	trail(
+		part,
+		Vector3.new(0, 0, 1.3),
+		0.3,
+		0.16,
+		Color3.fromRGB(255, 220, 140),
+		Color3.fromRGB(255, 90, 30)
+	)
+	local smoke = Instance.new("ParticleEmitter")
+	smoke.Name = "Smoke"
+	smoke.Texture = "rbxasset://textures/particles/smoke_main.dds"
+	smoke.Rate = 60
+	smoke.Lifetime = NumberRange.new(0.3, 0.6)
+	smoke.Speed = NumberRange.new(0, 2)
+	smoke.SpreadAngle = Vector2.new(180, 180)
+	smoke.Rotation = NumberRange.new(0, 360)
+	smoke.Size = NumberSequence.new(0.8, 2.6)
+	smoke.Transparency = NumberSequence.new(0.45, 1)
+	smoke.Color = ColorSequence.new(Color3.fromRGB(190, 186, 180))
+	smoke.Parent = part
+	return part
+end
+
+local function grenadeModel()
+	local part = body("Grenade", Vector3.one * RADIUS * 2, Color3.fromRGB(74, 112, 66))
+	part.Shape = Enum.PartType.Ball
+	trail(part, Vector3.zero, 0.2, 0.25, Color3.fromRGB(210, 255, 170), Color3.fromRGB(90, 150, 70))
+	return part
+end
+local models = { Rocket = rocketModel(), Grenade = grenadeModel() }
+
+-- La cuenta de disparos identifica el mismo proyectil en el cliente y en el servidor.
+function Projectiles.launch(player, character, root, weaponId, direction)
+	local folder = workspace:FindFirstChild(FOLDER)
+	local model = models[weaponId]
+	if not folder or not model then
+		return
+	end
+	local weapon = Config.Weapons[weaponId]
+	local shot = (character:GetAttribute("WeaponShots") or 0) + 1
+	character:SetAttribute("WeaponShots", shot)
+	local item = model:Clone()
+	item.CFrame = CFrame.lookAlong(root.Position + MUZZLE, direction)
+	item:SetAttribute("Owner", player.UserId)
+	item:SetAttribute("Shot", shot)
+	item:SetAttribute("Weapon", weaponId)
+	if weapon.Fuse then
+		item:SetAttribute("Velocity", direction * weapon.Speed)
+		item:SetAttribute("Normal", UP)
+		item:SetAttribute("ExplodeAt", time() + weapon.Fuse)
+	else
+		item:SetAttribute("Left", weapon.Range)
+	end
+	item.Parent = folder
+end
+
+-- Lanza al personaje por el aire y cede el control al vuelo existente.
+local function push(owner, weapon, position)
+	local blast = weapon.Explosion
+	for _, player in Players:GetPlayers() do
+		local character = player.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		if
+			not root
+			or not humanoid
+			or humanoid.Health <= 0
+			or root.Anchored
+			or RunService:GetPredictionStatus(root) == Enum.PredictionStatus.None
+			or not (player == owner or WeaponPath.hostile(owner, player, weapon))
+		then
+			continue
+		end
+		local offset = root.Position - position
+		if offset.Magnitude >= blast.Radius then
+			continue
+		end
+		local away = offset.Magnitude > 0.1 and offset.Unit or UP
+		local strength = blast.Push * (1 - 0.5 * offset.Magnitude / blast.Radius)
+		local velocity = root.AssemblyLinearVelocity + (away + UP * 0.35).Unit * strength
+		WallGrip.release(humanoid)
+		humanoid:SetAttribute("WallAfterHook", time() + 0.2)
+		root:SetAttribute("RushFlying", true)
+		root:SetAttribute("RushGrace", 0)
+		root:SetAttribute("AimBallistic", nil)
+		root:SetAttribute("RushMomentum", Vector3.new(velocity.X, 0, velocity.Z))
+		root.AssemblyLinearVelocity = velocity
+	end
+end
+
+local function detonate(item, owner, weapon, position, normal)
+	item:SetAttribute("Impact", position)
+	item:SetAttribute("Normal", normal)
+	item:SetAttribute("Removed", true)
+	push(owner, weapon, position)
+	if Projectiles.onImpact and not RunService:IsResimulating() then
+		task.defer(
+			Projectiles.onImpact,
+			item:GetAttribute("Owner"),
+			item:GetAttribute("Shot"),
+			item:GetAttribute("Weapon"),
+			position,
+			normal
+		)
+	end
+end
+
+local function fly(rocket, owner, weapon, params, dt)
+	local left = rocket:GetAttribute("Left")
+	local direction = rocket.CFrame.LookVector
+	local distance = math.min(weapon.Speed * dt, left)
+	local start = rocket.Position - direction * OVERLAP
+	local hit = workspace:Raycast(start, direction * (distance + OVERLAP), params)
+	if hit then
+		rocket.CFrame = CFrame.lookAlong(hit.Position, direction)
+		detonate(rocket, owner, weapon, hit.Position, hit.Normal)
+		return
+	end
+	rocket.CFrame += direction * distance
+	rocket:SetAttribute("Left", left - distance)
+	if left - distance <= 0 then
+		rocket:SetAttribute("Removed", true)
+	end
+end
+
+-- Centro de la granada al tocar algo. El rayo cubre el caso en que la superficie ya
+-- está dentro de su radio y el barrido no la detecta.
+local function touch(position, move, params)
+	local hit = workspace:Spherecast(position, RADIUS, move, params)
+	if hit then
+		return hit, position + move.Unit * hit.Distance + hit.Normal * SKIN, hit.Distance
+	end
+	hit = workspace:Raycast(position, move + move.Unit * RADIUS, params)
+	if hit then
+		return hit, hit.Position + hit.Normal * (RADIUS + SKIN), 0
+	end
+	return nil
+end
+
+local function roll(grenade, owner, weapon, params, dt)
+	local position = grenade.Position
+	if time() >= grenade:GetAttribute("ExplodeAt") then
+		-- El cráter parte de la superficie donde se apoya, si todavía existe.
+		local normal = grenade:GetAttribute("Normal")
+		local floor = workspace:Raycast(position, normal * -2.5, params)
+		detonate(
+			grenade,
+			owner,
+			weapon,
+			floor and floor.Position or position,
+			floor and floor.Normal or normal
+		)
+		return
+	end
+	-- La misma parábola que dibuja la guía de WeaponPath.
+	local gravity = UP * -(workspace.Gravity * weapon.GravityScale)
+	local velocity = grenade:GetAttribute("Velocity")
+	local move = velocity * dt + gravity * (dt * dt / 2)
+	velocity += gravity * dt
+	local left = 1
+	for _ = 1, 3 do
+		local length = move.Magnitude
+		if length < 0.0001 then
+			break
+		end
+		local hit, center, travelled = touch(position, move, params)
+		if not hit then
+			position += move
+			break
+		end
+		position = center
+		local into = velocity:Dot(hit.Normal)
+		if into < 0 then
+			local side = velocity - hit.Normal * into
+			local back = -into > weapon.RestSpeed and -into * weapon.Bounce or 0
+			velocity = side * weapon.Friction + hit.Normal * back
+		end
+		grenade:SetAttribute("Normal", hit.Normal)
+		left *= 1 - math.clamp(travelled / length, 0, 1)
+		move = velocity * (dt * left)
+	end
+	local rotation = grenade.CFrame.Rotation
+	local axis = UP:Cross(velocity)
+	if axis.Magnitude > 0.5 then
+		rotation = CFrame.fromAxisAngle(axis.Unit, axis.Magnitude * dt / RADIUS) * rotation
+	end
+	grenade.CFrame = rotation + position
+	grenade:SetAttribute("Velocity", velocity)
+end
+
+local function step(item, folder, dt)
+	local weapon = Config.Weapons[item:GetAttribute("Weapon")]
+	if not weapon then
+		return
+	end
+	local owner = Players:GetPlayerByUserId(item:GetAttribute("Owner"))
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { folder, owner and owner.Character }
+	params.IgnoreWater = true
+	if weapon.Fuse then
+		roll(item, owner, weapon, params, dt)
+	else
+		fly(item, owner, weapon, params, dt)
+	end
+end
+
+function Projectiles.Simulate(dt)
+	local folder = workspace:FindFirstChild(FOLDER)
+	if not folder then
+		return
+	end
+	for _, item in folder:GetChildren() do
+		if
+			not item:GetAttribute("Removed")
+			and RunService:GetPredictionStatus(item) ~= Enum.PredictionStatus.None
+		then
+			step(item, folder, dt)
+		end
+	end
+end
+
+-- Fuera de la simulación. El cliente predice todos los proyectiles: su vuelo no depende
+-- de ninguna entrada y así también se ven fluidos los de los demás.
+function Projectiles.Start()
+	if RunService:IsServer() then
+		local folder = Instance.new("Folder")
+		folder.Name = FOLDER
+		folder.Parent = workspace
+		return
+	end
+	local folder = workspace:WaitForChild(FOLDER)
+	local function predict(item)
+		task.defer(function()
+			if item.Parent then
+				RunService:SetPredictionMode(item, Enum.PredictionMode.On)
+			end
+		end)
+	end
+	folder.ChildAdded:Connect(predict)
+	for _, item in folder:GetChildren() do
+		predict(item)
+	end
+end
+
+return Projectiles

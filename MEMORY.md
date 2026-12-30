@@ -12,7 +12,7 @@ Fase 1 del GDD (movimiento) con base jugable, y fase 2 (destrucción y combate) 
 | --- | --- | --- |
 | Gancho, planeo y paredes | Escalada libre, impulsos, bordes y recogida de cable probados en Studio con teclado. Falta validar la sensación con el usuario, táctil y mando | `src/shared/Simulation/PlayerMovement.luau`, `WallGrip.luau`, `WallSurface.luau`, `src/shared/Config/Movement.luau`, `src/shared/Grapple` |
 | Animación de vuelo | Implementada por Codex | `src/shared/Simulation/FlightAnimation.luau`, `src/shared/FlightPoses.luau` |
-| Armas | Lanzamisiles (`Rocket`) equipado, con zoom y guía. Probado en Studio con un jugador en PC. `Pulse` queda en la configuración | `src/shared/Simulation/Combat.luau`, `Rockets.luau`, `src/shared/Config/Combat.luau`, `src/shared/WeaponPath.luau`, `src/server/Weapons`, `src/client/Effects/Weapon.luau`, `Explosion.luau` |
+| Armas | Lanzamisiles (`Rocket`) y granada (`Grenade`) con cambio de arma, zoom y guía. Probados en Studio con un jugador en PC. `Pulse` queda en la configuración | `src/shared/Simulation/Combat.luau`, `Projectiles.luau`, `src/shared/Config/Combat.luau`, `src/shared/WeaponPath.luau`, `WeaponModel.luau`, `src/server/Weapons`, `src/client/Effects`, `src/client/UI/WeaponBar.luau` |
 | Mapa de pruebas | Listo | `scripts/build-greybox.luau` → `maps/Greybox.rbxm` → `Workspace.Greybox` |
 | Subida de assets | Script listo y clave con permiso `asset` de lectura y escritura. Ninguna subida real hecha | `scripts/upload-asset.sh` |
 | Destrucción | Corte recto y reinicio del mapa, probados en Studio con un jugador | `src/server/Destruction/Destruction.luau`, `src/shared/Config/Destruction.luau` |
@@ -31,9 +31,10 @@ Fase 1 del GDD (movimiento) con base jugable, y fase 2 (destrucción y combate) 
 | Agarrarse, trepar y superar un borde | Moverse hacia la pared | Stick hacia la pared |
 | Pausar la escalada o soltarse | Dejar de avanzar o retroceder | Centrar el stick o alejarlo de la pared |
 | Preparar el tiro y soltar para disparar | Clic izquierdo | R1 |
+| Cambiar de arma | 1, 2 o Q (siguiente) | L1 (siguiente) |
 | Liberar el cursor | Alt | — |
 
-En táctil se mantiene **Disparar** y se suelta para tirar. Un toque dispara rápido. Q y L2 quedan libres.
+En táctil se mantiene **Disparar** y se suelta para tirar. Un toque dispara rápido. Las ranuras de arma son botones. L2 queda libre.
 El joystick táctil controla el agarre y la escalada. Usar el salto nativo para impulsarse desde la pared. Mantener el mismo salto de salida no activa el planeo.
 
 ## Datos útiles
@@ -48,6 +49,7 @@ El joystick táctil controla el agarre y la escalada. Usar el salto nativo para 
 - El impulso del gancho se gana con el tiempo: tirón completo cada 0,9 s (o tras suelo o pared) e impulso al soltar tras 0,35 s sujeto. Repetir clics no debe ser mejor que balancearse.
 - Gravedad en vuelo: 144 al subir y 230 al bajar. Solo el botón de planear da caída suave (19 studs/s).
 - `Rocket`: 150 studs/s, alcance 400, recarga 1,2 s, radio 11, 70 de daño en el centro, 30 % a uno mismo, empuje 92. El cráter mide 14 studs.
+- `Grenade`: 115 studs/s, mecha de 3 s, recarga 1,4 s, radio 12, 75 de daño en el centro, 50 % a uno mismo. Ranuras en `Loadout`; añadir un arma requiere su entrada en `Weapons`, en `MODELS` de `WeaponService` y, si vuela, en `models` de `Projectiles`.
 - Destrucción: el motor resuelve más o menos un corte por fotograma. Usar piezas destruibles grandes, una por pared. En Studio, `ServerStorage.ResetMap:Fire()` reconstruye el mapa.
 - `Pulse`: 25 de daño, alcance 350, un disparo cada 0,24 s, sin fuego amigo.
 - Pulse usa una guía recta. El zoom reduce el campo visual 6° y llega a 9° sobre enemigos o dianas `WeaponTarget`. El cálculo compartido admite arcos con `GravityScale` y `Speed`. La resolución sigue siendo instantánea.
@@ -74,8 +76,8 @@ El joystick táctil controla el agarre y la escalada. Usar el salto nativo para 
 ## Pendiente
 
 1. Validar movimiento y puntería en multijugador con latencia, en táctil y en mando físico.
-2. Hacer que las dianas `WeaponTarget` reaccionen y añadir sonido de disparo. El modelo del lanzamisiles es provisional.
+2. Hacer que las dianas `WeaponTarget` reaccionen y añadir sonidos de disparo y rebote. Los modelos de las armas son provisionales.
 3. Recorrer el circuito completo de balanceo.
 4. Decidir si se pueden doblar esquinas trepando; ahora el jugador se detiene en el canto.
 
-**Siguiente paso propuesto:** que el usuario valide el lanzamisiles, probar con dos jugadores y elegir la segunda arma.
+**Siguiente paso propuesto:** que el usuario valide la granada y el cambio de arma; después, escopeta y Dirtball, la partida en la arena y una prueba con dos jugadores.

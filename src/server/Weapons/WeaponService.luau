@@ -1,70 +1,86 @@
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local WeaponPath = require(game.ReplicatedStorage.Shared.WeaponPath)
+local WeaponModel = require(game.ReplicatedStorage.Shared.WeaponModel)
 local Config = require(game.ReplicatedStorage.Shared.Config.Combat)
 
+-- Modelos provisionales. Todos se montan al aparecer y solo se ve el equipado.
+local MODELS = {
+	Rocket = {
+		Body = {
+			Size = Vector3.new(0.95, 2.7, 0.95),
+			Offset = Vector3.new(0.4, -0.25, 0),
+			Color = Color3.fromRGB(52, 60, 78),
+		},
+		Muzzle = {
+			Size = Vector3.new(1.15, 0.35, 1.15),
+			Offset = Vector3.new(0.4, -1.65, 0),
+			Color = Color3.fromRGB(235, 90, 60),
+		},
+	},
+	Grenade = {
+		Body = {
+			Size = Vector3.one * 1.1,
+			Offset = Vector3.new(0, -0.6, 0),
+			Color = Color3.fromRGB(74, 112, 66),
+			Shape = Enum.PartType.Ball,
+		},
+		Muzzle = {
+			Size = Vector3.new(0.35, 0.3, 0.35),
+			Offset = Vector3.new(0, -1.2, 0),
+			Color = Color3.fromRGB(215, 230, 242),
+		},
+	},
+	Pulse = {
+		Body = {
+			Size = Vector3.new(0.52, 1.32, 0.52),
+			Offset = Vector3.new(0.31, 0.09, 0),
+			Color = Color3.fromRGB(36, 48, 76),
+		},
+		Muzzle = {
+			Size = Vector3.new(0.39, 0.23, 0.39),
+			Offset = Vector3.new(0.31, -0.66, 0),
+			Color = Color3.fromRGB(255, 163, 56),
+			Material = Enum.Material.Neon,
+		},
+	},
+}
+
 -- Prototipo de muñeca sin Tool, masa, colisión ni interferencia con los rayos.
-local function mount(hand, name, size, offset, color)
+local function mount(hand, parent, name, model)
 	local part = Instance.new("Part")
 	part.Name = name
-	part.Size = size
-	part.Color = color
-	part.Material = Enum.Material.SmoothPlastic
+	part.Shape = model.Shape or Enum.PartType.Block
+	part.Size = model.Size
+	part.Color = model.Color
+	part.Material = model.Material or Enum.Material.SmoothPlastic
 	part.CanCollide = false
 	part.CanTouch = false
 	part.CanQuery = false
 	part.Massless = true
-	part.CFrame = hand.CFrame * CFrame.new(offset)
+	part.CFrame = hand.CFrame * CFrame.new(model.Offset)
 	local weld = Instance.new("WeldConstraint")
 	weld.Part0 = hand
 	weld.Part1 = part
 	weld.Parent = part
-	part.Parent = hand
+	part.Parent = parent
 	return part
 end
 
--- La elección y la persistencia del arma pertenecen al servidor en cada vida.
+-- El servidor entrega las armas en cada vida. Cambiar entre ellas es de la simulación.
 local function equip(character)
 	local root = character:WaitForChild("HumanoidRootPart", 10)
 	local hand = character:WaitForChild("RightHand", 5) or character:FindFirstChild("Right Arm")
 	if not root or not hand or not character.Parent or character:GetAttribute("WeaponId") then
 		return
 	end
-	local weaponId = Config.DefaultWeapon
-	if weaponId == "Pulse" then
-		mount(
-			hand,
-			"Pulse",
-			Vector3.new(0.52, 1.32, 0.52),
-			Vector3.new(0.31, 0.09, 0),
-			Color3.fromRGB(36, 48, 76)
-		)
-		local muzzle = mount(
-			hand,
-			"Muzzle",
-			Vector3.new(0.39, 0.23, 0.39),
-			Vector3.new(0.31, -0.66, 0),
-			Color3.fromRGB(255, 163, 56)
-		)
-		muzzle.Material = Enum.Material.Neon
-	elseif weaponId == "Rocket" then
-		mount(
-			hand,
-			"Rocket",
-			Vector3.new(0.95, 2.7, 0.95),
-			Vector3.new(0.4, -0.25, 0),
-			Color3.fromRGB(52, 60, 78)
-		)
-		local muzzle = mount(
-			hand,
-			"Muzzle",
-			Vector3.new(1.15, 0.35, 1.15),
-			Vector3.new(0.4, -1.65, 0),
-			Color3.fromRGB(235, 90, 60)
-		)
-		muzzle.Material = Enum.Material.SmoothPlastic
+	for _, id in Config.Loadout do
+		local model = MODELS[id]
+		local body = mount(hand, hand, id, model.Body)
+		mount(hand, body, "Muzzle", model.Muzzle)
 	end
-	character:SetAttribute("WeaponId", weaponId)
+	character:SetAttribute("WeaponId", Config.Loadout[1])
+	WeaponModel.show(character)
 end
 
 -- El rayo físico sale del personaje en el servidor. Nunca se recibe una víctima.
@@ -73,7 +89,7 @@ local function resolveShot(player, character, shotAt)
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	local head = character:FindFirstChild("Head")
 	local direction = character:GetAttribute("WeaponShotDirection")
-	-- Los misiles vuelan en la simulación y los resuelve ExplosionService.
+	-- Los proyectiles vuelan en la simulación y los resuelve ExplosionService.
 	if
 		not weapon
 		or weapon.Speed
@@ -104,12 +120,20 @@ local function resolveShot(player, character, shotAt)
 	return endpoint
 end
 
+-- Arma visible de cada personaje.
+local visible = setmetatable({}, { __mode = "k" })
+
 -- Consume una vez cada disparo aceptado por la simulación autoritativa.
 -- Las predicciones y resimulaciones del cliente nunca aplican daño.
 local function resolveShots()
 	for _, player in Players:GetPlayers() do
 		local character = player.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart")
+		local weaponId = root and character:GetAttribute("WeaponId")
+		if weaponId and visible[character] ~= weaponId then
+			visible[character] = weaponId
+			WeaponModel.show(character)
+		end
 		local shotAt = root and character:GetAttribute("WeaponShotAt")
 		if shotAt and shotAt ~= character:GetAttribute("WeaponResolvedAt") then
 			-- Consume también los rechazos para no repetirlos tras un cambio de estado.

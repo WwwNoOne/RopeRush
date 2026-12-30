@@ -20,7 +20,7 @@ function WeaponPath.cast(origin, direction, weapon, params, points)
 	local gravity = Vector3.new(0, -workspace.Gravity * weapon.GravityScale, 0)
 	local position = origin
 	local dt = 1 / 30
-	for _ = 1, 180 do
+	for _ = 1, math.ceil((weapon.Fuse or 6) / dt) do
 		local segment = velocity * dt + gravity * (dt * dt / 2)
 		if segment.Magnitude > remaining then
 			segment = segment.Unit * remaining

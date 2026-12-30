@@ -6,6 +6,7 @@ local Shared = game.ReplicatedStorage:WaitForChild("Shared")
 require(Shared:WaitForChild("Simulation")).Start()
 local setWeaponZoom = require(script.Effects.Flight)()
 require(script.Effects.Explosion)()
+require(script.Effects.Grenade)()
 local aim = require(script.Input.Aim)
 local Targeting = require(Shared.Grapple.Targeting)
 

@@ -8,7 +8,7 @@ local CONTEXT_NAME = "GameplayContext"
 local GROUPS: { any } = {
 	require(script.Combat),
 	require(script.PlayerMovement),
-	require(script.Rockets), -- Tras el movimiento: el empuje de una explosión tiene la última palabra.
+	require(script.Projectiles), -- Tras el movimiento: el empuje de una explosión tiene la última palabra.
 	require(script.FlightAnimation),
 }
 

@@ -5,7 +5,7 @@ local RunService = game:GetService("RunService")
 local Shared = game.ReplicatedStorage.Shared
 local Combat = require(Shared.Config.Combat)
 local Config = require(Shared.Config.Destruction)
-local Rockets = require(Shared.Simulation.Rockets)
+local Projectiles = require(Shared.Simulation.Projectiles)
 local TEXTURES = "rbxasset://textures/particles/"
 local BOOM = "rbxasset://sounds/impact_explosion_03.mp3"
 local AWAY = CFrame.new(0, 5000, 0)
@@ -304,7 +304,7 @@ return function()
 		end)
 		explode(weaponId, position, normal)
 	end
-	Rockets.onImpact = show
+	Projectiles.onImpact = show
 	game.ReplicatedStorage:WaitForChild("ExplosionEffect").OnClientEvent:Connect(show)
 
 	-- Las reapariciones cambian los personajes que los escombros deben ignorar.

@@ -16,6 +16,29 @@ Historial del proyecto, con lo más reciente arriba. No se reescriben entradas a
 
 ---
 
+## 30/12/2026 — Granada y cambio de arma (Claude Code)
+
+**Implementado:**
+- `Simulation/Rockets.luau` pasa a ser `Projectiles.luau`, común a misiles y granadas. La carpeta del mundo es `Workspace.Projectiles`.
+- Granada: rebota dentro de la simulación, sigue la misma parábola que la guía y explota a los 3 s. Parpadea cada vez más deprisa (`Effects/Grenade.luau`).
+- Cambio de arma en `Simulation/Combat.luau`, con 1, 2, Q o L1. Cambiar cancela el tiro preparado y no salta la recarga pendiente.
+- `WeaponModel.luau` muestra el arma equipada; el servidor monta todos los modelos al aparecer. `UI/WeaponBar.luau` muestra las ranuras, que también son botones táctiles.
+- `Loadout` en `Config/Combat.luau` define las armas y su orden. Sustituye a `DefaultWeapon`.
+
+**Decisiones del usuario:** empezar por la granada y el cambio de arma. Los valores, las teclas Q y L1 y la recarga compartida son de Claude Code, por validar.
+
+**Errores y soluciones:** la granada rodaba unos 60 studs tras tocar una pared → conservaba demasiada velocidad → rebote de 0,5 a 0,42 y fricción de 0,82 a 0,68.
+
+**Probado** en Studio con un jugador, teclado y ratón:
+- Lanzamiento real: explota a los 3,02 s y el cliente la predice sin duplicarla.
+- 100 granadas en direcciones al azar: ninguna atraviesa el escenario y 86 están quietas al explotar.
+- Daño a maniquíes: 57 a 3 studs, 40 a 7, 21 a 11 y 0 a 16. A uno mismo, unos 24 a 5 studs.
+- Cráter si termina a menos de 9 studs de una pieza destruible.
+- Cambio con 1, 2 y Q. Reaparición con el misil. El misil sigue cortando la casa.
+- StyLua, Selene y Rojo.
+
+**Pendiente:** varios jugadores, latencia, mando y táctil. Faltan sonidos de lanzamiento y rebote. El modelo es provisional.
+
 ## 30/12/2026 — Caída más rápida en vuelo (Claude Code)
 
 **Implementado:** en `glide` de `PlayerMovement.luau`, gravedad distinta al subir (144) y al bajar (230), con tope de caída de 150 studs/s. La gravedad suave tras soltar el gancho solo actúa mientras se sube a más de 32 studs/s. Valores en `Config/Movement.luau`.

@@ -2,6 +2,8 @@ local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local CollectionService = game:GetService("CollectionService")
 local WeaponPath = require(game.ReplicatedStorage.Shared.WeaponPath)
+local WeaponModel = require(game.ReplicatedStorage.Shared.WeaponModel)
+local createBar = require(script.Parent.Parent.UI.WeaponBar)
 local Config = require(game.ReplicatedStorage.Shared.Config.Combat)
 local gold = Color3.fromRGB(255, 185, 69)
 local white = Color3.new(1, 1, 1)
@@ -24,11 +26,11 @@ end
 -- Una línea corta muestra el trayecto confirmado por el servidor a todos los jugadores.
 local function showShot(character)
 	local endpoint = character:GetAttribute("WeaponImpact")
-	local hand = character:FindFirstChild("RightHand") or character:FindFirstChild("Right Arm")
-	if not endpoint or not hand then
+	local muzzle = WeaponModel.muzzle(character)
+	if not endpoint or not muzzle then
 		return
 	end
-	local origin = (hand:FindFirstChild("Muzzle") or hand).Position
+	local origin = muzzle.Position
 	local distance = (endpoint - origin).Magnitude
 	if distance < 0.05 then
 		return
@@ -67,9 +69,7 @@ local function createGuide(gui, crosshair)
 				or WeaponPath.enemy(Players.LocalPlayer, hit.Instance, weapon)
 			)
 		local color = target and targetColor or gold
-		local hand = head.Parent:FindFirstChild("RightHand")
-			or head.Parent:FindFirstChild("Right Arm")
-		local muzzle = hand and hand:FindFirstChild("Muzzle")
+		local muzzle = WeaponModel.muzzle(head.Parent)
 		local origin = muzzle and muzzle.Position or head.Position
 		local width = Config.Feedback.GuideWidth
 		for i, point in points do
@@ -138,6 +138,8 @@ return function(gui, crosshair, context)
 	end
 	local direction = context:WaitForChild("WeaponDirection"):WaitForChild("Computed")
 	local guide = createGuide(gui, crosshair)
+	local updateBar = createBar(gui, context)
+	local shownId
 	local meter = Instance.new("Frame")
 	meter.Name = "AirAim"
 	meter.Size = UDim2.fromOffset(54, 4)
@@ -164,11 +166,20 @@ return function(gui, crosshair, context)
 			direction:Fire(Vector3.zero)
 			meter.Visible = false
 			crosshair.Visible = false
+			updateBar(nil)
 			return 0
 		end
 		if character ~= root.Parent then
 			character = root.Parent
 			params.FilterDescendantsInstances = { character }
+			shownId = nil
+		end
+		-- El modelo cambia con la predicción local, sin esperar al servidor.
+		local weaponId = character:GetAttribute("WeaponId")
+		updateBar(weaponId)
+		if weaponId ~= shownId then
+			shownId = weaponId
+			WeaponModel.show(character)
 		end
 		local unit = directionAtCenter(camera, head, weapon, params)
 		direction:Fire(unit)

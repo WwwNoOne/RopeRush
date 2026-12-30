@@ -1,6 +1,9 @@
 -- Segundos, studs y puntos de salud. El servidor elige la definición equipada.
 return {
-	DefaultWeapon = "Rocket",
+	-- Armas disponibles, en el orden de las ranuras. Se empieza con la primera.
+	-- Provisional: en la partida las entregarán los paquetes.
+	Loadout = { "Rocket", "Grenade" },
+	SwitchDelay = 0.25, -- Cambiar de arma no salta la recarga pendiente.
 	AirAim = {
 		Duration = 0.8,
 		GravityScale = 0.15,
@@ -9,6 +12,7 @@ return {
 	Weapons = {
 		-- Misil visible: vuela recto y explota al primer contacto.
 		Rocket = {
+			Label = "Misil",
 			Speed = 150,
 			Range = 400,
 			FireInterval = 1.2,
@@ -25,7 +29,31 @@ return {
 				Crater = "Medium",
 			},
 		},
+		-- Rebota en el escenario y explota al acabar la mecha.
+		Grenade = {
+			Label = "Granada",
+			Speed = 115,
+			Range = 400,
+			FireInterval = 1.4,
+			FriendlyFire = false,
+			Zoom = 3,
+			TargetZoom = 3,
+			GravityScale = 0.55,
+			Fuse = 3,
+			Bounce = 0.42, -- Velocidad que conserva contra la superficie.
+			Friction = 0.68, -- Velocidad lateral que conserva en cada contacto.
+			RestSpeed = 9, -- Por debajo deja de rebotar.
+			Explosion = {
+				Radius = 12,
+				Damage = 75,
+				MinFactor = 0.25,
+				SelfFactor = 0.5,
+				Push = 80,
+				Crater = "Medium",
+			},
+		},
 		Pulse = {
+			Label = "Pulso",
 			Damage = 25,
 			Range = 350,
 			FireInterval = 0.24,
@@ -37,6 +65,8 @@ return {
 	},
 	Controls = {
 		Fire = { Enum.KeyCode.MouseLeftButton, Enum.KeyCode.ButtonR1 },
+		NextWeapon = { Enum.KeyCode.Q, Enum.KeyCode.ButtonL1 },
+		Slots = { Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.Three, Enum.KeyCode.Four },
 	},
 	Feedback = {
 		TraceDuration = 0.085,

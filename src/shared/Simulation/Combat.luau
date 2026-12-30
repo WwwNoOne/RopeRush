@@ -1,5 +1,5 @@
 local Config = require(script.Parent.Parent.Config.Combat)
-local Rockets = require(script.Parent.Rockets)
+local Projectiles = require(script.Parent.Projectiles)
 local AirAim = Config.AirAim
 local Combat = {}
 Combat.Actions = {
@@ -10,7 +10,15 @@ Combat.Actions = {
 		Keys = {},
 		Scriptable = true,
 	},
+	{ Name = "WeaponNext", Type = Enum.InputActionType.Bool, Keys = Config.Controls.NextWeapon },
 }
+for index in Config.Loadout do
+	table.insert(Combat.Actions, {
+		Name = "WeaponSlot" .. index,
+		Type = Enum.InputActionType.Bool,
+		Keys = { Config.Controls.Slots[index] },
+	})
+end
 
 -- Marca el fin una sola vez para que las cancelaciones no prolonguen la espera.
 function Combat.endAim(root)
@@ -26,6 +34,38 @@ function Combat.aimVelocity(velocity, dt)
 	return velocity + Vector3.yAxis * (workspace.Gravity * (1 - AirAim.GravityScale) * dt)
 end
 
+-- Cambia de arma una vez por pulsación. WeaponPick guarda la tecla del paso anterior.
+local function switch(character, humanoid, context)
+	local pick = 0
+	local following = context:FindFirstChild("WeaponNext")
+	if following and following:GetState() then
+		pick = -1
+	end
+	for index in Config.Loadout do
+		local slot = context:FindFirstChild("WeaponSlot" .. index)
+		if slot and slot:GetState() then
+			pick = index
+			break
+		end
+	end
+	if pick == (character:GetAttribute("WeaponPick") or 0) then
+		return
+	end
+	character:SetAttribute("WeaponPick", pick)
+	local current = table.find(Config.Loadout, character:GetAttribute("WeaponId"))
+	if pick == 0 or not current or humanoid.Health <= 0 then
+		return
+	end
+	local target = pick == -1 and current % #Config.Loadout + 1 or pick
+	if target ~= current then
+		character:SetAttribute("WeaponId", Config.Loadout[target])
+		character:SetAttribute(
+			"WeaponNextFire",
+			math.max(character:GetAttribute("WeaponNextFire") or 0, time() + Config.SwitchDelay)
+		)
+	end
+end
+
 -- El servidor y la predicción local consumen la misma entrada antes del movimiento.
 -- La dirección es una sugerencia. Ninguna entrada incluye daño, víctima u origen.
 function Combat.SimulatePlayer(player, humanoid, root, context)
@@ -38,6 +78,7 @@ function Combat.SimulatePlayer(player, humanoid, root, context)
 		Combat.endAim(root)
 		return
 	end
+	switch(character, humanoid, context)
 	-- Una pulsación prepara el tiro. Soltar confirma la última dirección válida.
 	local down = fire:GetState()
 	local previous = character:GetAttribute("WeaponFireDown")
@@ -75,7 +116,7 @@ function Combat.SimulatePlayer(player, humanoid, root, context)
 		character:SetAttribute("WeaponShotDirection", direction.Unit)
 		character:SetAttribute("WeaponShotAt", now)
 		if weapon.Speed then
-			Rockets.launch(player, character, root, weaponId, direction.Unit)
+			Projectiles.launch(player, character, root, weaponId, direction.Unit)
 		end
 	end
 

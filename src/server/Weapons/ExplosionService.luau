@@ -54,22 +54,22 @@ local function hurt(owner, weapon, position)
 end
 
 return function()
-	local folder = workspace:WaitForChild("Rockets")
+	local folder = workspace:WaitForChild("Projectiles")
 	-- Solo avisa del efecto visual. El cliente nunca decide nada con este evento.
 	local event = Instance.new("RemoteEvent")
 	event.Name = "ExplosionEffect"
 	event.Parent = game.ReplicatedStorage
 	Destruction.start()
 	RunService.PostSimulation:Connect(function()
-		for _, rocket in folder:GetChildren() do
-			if not rocket:GetAttribute("Removed") then
+		for _, item in folder:GetChildren() do
+			if not item:GetAttribute("Removed") then
 				continue
 			end
-			local position = rocket:GetAttribute("Impact")
-			local weaponId = rocket:GetAttribute("Weapon")
-			local ownerId, shot = rocket:GetAttribute("Owner"), rocket:GetAttribute("Shot")
-			local normal = rocket:GetAttribute("Normal")
-			rocket:Destroy()
+			local position = item:GetAttribute("Impact")
+			local weaponId = item:GetAttribute("Weapon")
+			local ownerId, shot = item:GetAttribute("Owner"), item:GetAttribute("Shot")
+			local normal = item:GetAttribute("Normal")
+			item:Destroy()
 			local weapon = Config.Weapons[weaponId]
 			if position and weapon then
 				event:FireAllClients(ownerId, shot, weaponId, position, normal)
