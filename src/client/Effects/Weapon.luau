@@ -1,0 +1,119 @@
+local Debris = game:GetService("Debris")
+local Players = game:GetService("Players")
+local Config = require(game.ReplicatedStorage.Shared.Config.Combat)
+local gold = Color3.fromRGB(255, 185, 69)
+local white = Color3.new(1, 1, 1)
+
+-- Una línea corta muestra el trayecto confirmado por el servidor a todos los jugadores.
+local function showShot(character, root)
+	local endpoint = root:GetAttribute("WeaponImpact")
+	local hand = character:FindFirstChild("RightHand") or character:FindFirstChild("Right Arm")
+	if not endpoint or not hand then
+		return
+	end
+	local origin = (hand:FindFirstChild("Muzzle") or hand).Position
+	local distance = (endpoint - origin).Magnitude
+	if distance < 0.05 then
+		return
+	end
+	local line = Instance.new("Part")
+	line.Name = "PulseTrace"
+	line.Anchored = true
+	line.CanCollide = false
+	line.CanQuery = false
+	line.CanTouch = false
+	line.CastShadow = false
+	line.Color = gold
+	line.Material = Enum.Material.Neon
+	line.Size = Vector3.new(0.06, 0.06, distance)
+	line.CFrame = CFrame.lookAt(origin, endpoint) * CFrame.new(0, 0, -distance / 2)
+	line.Parent = workspace
+	Debris:AddItem(line, Config.Feedback.TraceDuration)
+end
+
+local function watchCharacter(character)
+	local root = character:WaitForChild("HumanoidRootPart", 10)
+	if not root then
+		return
+	end
+	root:GetAttributeChangedSignal("WeaponResolvedAt"):Connect(function()
+		showShot(character, root)
+	end)
+end
+
+local function watchPlayer(player)
+	player.CharacterAdded:Connect(watchCharacter)
+	if player.Character then
+		task.spawn(watchCharacter, player.Character)
+	end
+end
+
+-- Solo se envía la dirección desde la cabeza a la mira, sin la asistencia del gancho.
+local function directionAtCenter(camera, head, weapon, params)
+	local ray = camera.CFrame.LookVector
+	local origin = camera.CFrame.Position
+	local length = weapon.Range + (head.Position - origin).Magnitude
+	local result = workspace:Raycast(origin, ray * length, params)
+	local target = result and result.Position or origin + ray * length
+	local offset = target - head.Position
+	if offset.Magnitude < 0.01 or offset:Dot(ray) <= 0 then
+		return ray
+	end
+	return offset.Unit
+end
+
+-- Indicador pequeño junto a la mira. Ámbar durante la ventana, gris al recargar.
+return function(gui, crosshair, context)
+	Players.PlayerAdded:Connect(watchPlayer)
+	for _, player in Players:GetPlayers() do
+		watchPlayer(player)
+	end
+	local direction = context:WaitForChild("WeaponDirection"):WaitForChild("Computed")
+	local meter = Instance.new("Frame")
+	meter.Name = "AirAim"
+	meter.Size = UDim2.fromOffset(54, 4)
+	meter.Position = UDim2.new(0.5, 0, 0.5, 16)
+	meter.AnchorPoint = Vector2.new(0.5, 0.5)
+	meter.BackgroundColor3 = Color3.fromRGB(18, 31, 54)
+	meter.BorderSizePixel = 0
+	meter.Visible = false
+	meter.Parent = gui
+	local fill = Instance.new("Frame")
+	fill.BorderSizePixel = 0
+	fill.Parent = meter
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.IgnoreWater = true
+	local character
+	return function(camera, root, baseColor)
+		local weapon = root and Config.Weapons[root:GetAttribute("WeaponId")]
+		local head = root and root.Parent:FindFirstChild("Head")
+		if not weapon or not head then
+			direction:Fire(Vector3.zero)
+			meter.Visible = false
+			crosshair.Visible = false
+			return
+		end
+		if character ~= root.Parent then
+			character = root.Parent
+			params.FilterDescendantsInstances = { character }
+		end
+		direction:Fire(directionAtCenter(camera, head, weapon, params))
+		local now = time()
+		local deadline = root:GetAttribute("AirAimUntil")
+		local ready = root:GetAttribute("AirAimReady") or 0
+		local hit = now - (root:GetAttribute("WeaponHitAt") or -1) < Config.Feedback.HitDuration
+		crosshair.Visible = true
+		crosshair.BackgroundColor3 = hit and Color3.fromRGB(255, 84, 85)
+			or (deadline or root:GetAttribute("WeaponAimDown")) and gold
+			or baseColor
+			or white
+		meter.Visible = deadline ~= nil or ready > now
+		if meter.Visible then
+			local fraction = deadline and (deadline - now) / Config.AirAim.Duration
+				or 1 - (ready - now) / Config.AirAim.Cooldown
+			fill.Size = UDim2.fromScale(math.clamp(fraction, 0, 1), 1)
+			fill.BackgroundColor3 = deadline and gold or Color3.fromRGB(160, 178, 191)
+		end
+	end
+end

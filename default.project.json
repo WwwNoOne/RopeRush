@@ -1,0 +1,34 @@
+{
+	"name": "VAIVEN",
+	"globIgnorePaths": ["**/.gitkeep"],
+	"tree": {
+		"$className": "DataModel",
+		"ReplicatedStorage": {
+			"$ignoreUnknownInstances": true,
+			"Shared": {
+				"$path": "src/shared"
+			}
+		},
+		"ServerScriptService": {
+			"$ignoreUnknownInstances": true,
+			"Server": {
+				"$path": "src/server"
+			}
+		},
+		"Workspace": {
+			"$ignoreUnknownInstances": true,
+			"Greybox": {
+				"$path": "maps/Greybox.rbxm"
+			}
+		},
+		"StarterPlayer": {
+			"$ignoreUnknownInstances": true,
+			"StarterPlayerScripts": {
+				"$ignoreUnknownInstances": true,
+				"Client": {
+					"$path": "src/client"
+				}
+			}
+		}
+	}
+}

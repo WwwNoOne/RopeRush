@@ -1,0 +1,192 @@
+local RunService = game:GetService("RunService")
+local Players = game:GetService("Players")
+local aqua = Color3.fromRGB(57, 242, 233)
+local white = Color3.fromRGB(226, 255, 252)
+
+local function attachment(parent, position)
+	local a = Instance.new("Attachment")
+	a.Name = "Rush"
+	a.Position = position
+	a.Parent = parent
+	return a
+end
+
+local function trail(part)
+	local a = attachment(part, Vector3.new(-0.11, 0, 0))
+	local b = attachment(part, Vector3.new(0.11, 0, 0))
+	local line = Instance.new("Trail")
+	line.Attachment0 = a
+	line.Attachment1 = b
+	line.Enabled = false
+	line.FaceCamera = true
+	line.Color = ColorSequence.new(white, aqua)
+	line.LightEmission = 0.8
+	line.Transparency = NumberSequence.new(0.25, 1)
+	line.WidthScale = NumberSequence.new(1, 0)
+	line.Lifetime = 0.19
+	line.Parent = a
+	return line
+end
+
+local function sound(parent, id, volume)
+	local s = Instance.new("Sound")
+	s.SoundId = "rbxassetid://" .. id
+	s.Volume = volume
+	s.RollOffMinDistance = 9
+	s.RollOffMaxDistance = 120
+	s.Parent = parent
+	return s
+end
+
+local function cable(hand, tip, width, color, transparency)
+	local beam = Instance.new("Beam")
+	beam.Attachment0 = hand
+	beam.Attachment1 = tip
+	beam.FaceCamera = true
+	beam.Width0 = width
+	beam.Width1 = width * 0.78
+	beam.LightEmission = 0.65
+	beam.LightInfluence = 0
+	beam.Transparency = NumberSequence.new(transparency)
+	beam.Color = ColorSequence.new(color)
+	beam.Enabled = false
+	beam.Parent = hand
+	return beam
+end
+
+local function setup(player, character)
+	local root = character:WaitForChild("HumanoidRootPart", 10)
+	local humanoid = character:WaitForChild("Humanoid", 10)
+	local hand = character:WaitForChild("RightHand", 3)
+		or character:FindFirstChild("Right Arm")
+		or root
+	if not root or not humanoid or player.Character ~= character or not character.Parent then
+		return
+	end
+	local wrist = attachment(hand, Vector3.new(0, -0.23, 0))
+	local tip = attachment(root, Vector3.zero)
+	local core = cable(wrist, tip, 0.115, white, 0)
+	local halo = cable(wrist, tip, 0.31, aqua, 0.68)
+	local trails = {}
+	for _, name in { "LeftFoot", "RightFoot", "LeftHand" } do
+		local limb = character:FindFirstChild(name)
+		if limb then
+			table.insert(trails, trail(limb))
+		end
+	end
+	local sparks = Instance.new("ParticleEmitter")
+	sparks.Enabled = false
+	sparks.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	sparks.Color = ColorSequence.new(white, aqua)
+	sparks.LightEmission = 1
+	sparks.Speed = NumberRange.new(7, 28)
+	sparks.Drag = 5
+	sparks.SpreadAngle = Vector2.new(180, 180)
+	sparks.Lifetime = NumberRange.new(0.12, 0.31)
+	sparks.Size = NumberSequence.new(1.1, 0)
+	sparks.Parent = tip
+	local shoot = sound(wrist, 119530429495654, 0.48)
+	local lock = sound(wrist, 83876100741083, 0.48)
+	local release = sound(wrist, 9126229255, 0.28)
+	local wind = sound(root, 88113568272089, 0)
+	wind.Looped = true
+	local previous, age, connected = nil, 0, false
+	local localPlayer = player == Players.LocalPlayer
+	local camera, baseFov, lastFov
+	local function resetCamera()
+		if
+			camera
+			and camera.Parent
+			and lastFov
+			and math.abs(camera.FieldOfView - lastFov) < 0.01
+		then
+			camera.FieldOfView = baseFov
+		end
+		lastFov = nil
+	end
+	local connection = RunService.RenderStepped:Connect(function(dt)
+		local anchor = root:GetAttribute("RushAnchor")
+		local flying = root:GetAttribute("RushFlying")
+		local speed = root.AssemblyLinearVelocity.Magnitude
+		if anchor ~= previous then
+			age, connected = 0, false
+			if anchor then
+				shoot:Play()
+			else
+				release:Play()
+			end
+			core.Enabled = anchor ~= nil
+			halo.Enabled = core.Enabled
+			previous = anchor
+		end
+		if anchor then
+			age += dt
+			local t = math.min(age / 0.085, 1)
+			tip.WorldPosition = wrist.WorldPosition:Lerp(anchor, t)
+			core.CurveSize0 = (1 - t) * 5
+			halo.CurveSize0 = core.CurveSize0
+			if t == 1 and not connected then
+				connected = true
+				sparks:Emit(12)
+				lock:Play()
+			end
+		end
+		for _, line in trails do
+			line.Enabled = (flying or anchor ~= nil) and speed > 57 or false
+		end
+		if not localPlayer then
+			return
+		end
+		local rush = (flying or anchor) and math.clamp((speed - 22) / 102, 0, 1) or 0
+		local alpha = 1 - math.exp(-dt * 6)
+		wind.Volume += (0.33 * rush - wind.Volume) * alpha
+		wind.PlaybackSpeed = 0.82 + 0.43 * rush
+		if wind.Volume > 0.005 then
+			if not wind.Playing then
+				wind:Play()
+			end
+		elseif wind.Playing then
+			wind:Stop()
+		end
+		if camera ~= workspace.CurrentCamera then
+			resetCamera()
+			camera = workspace.CurrentCamera
+		end
+		if not camera or camera.CameraType == Enum.CameraType.Scriptable then
+			resetCamera()
+			return
+		end
+		if not lastFov or math.abs(camera.FieldOfView - lastFov) > 0.01 then
+			baseFov = camera.FieldOfView
+		end
+		if rush == 0 and math.abs(camera.FieldOfView - baseFov) < 0.05 then
+			resetCamera()
+			return
+		end
+		camera.FieldOfView += (baseFov + 14 * rush - camera.FieldOfView) * alpha
+		lastFov = camera.FieldOfView
+	end)
+	character.AncestryChanged:Connect(function()
+		if character:IsDescendantOf(workspace) then
+			return
+		end
+		connection:Disconnect()
+		resetCamera()
+	end)
+end
+
+local function watch(player)
+	player.CharacterAdded:Connect(function(character)
+		setup(player, character)
+	end)
+	if player.Character then
+		task.spawn(setup, player, player.Character)
+	end
+end
+
+return function()
+	Players.PlayerAdded:Connect(watch)
+	for _, player in Players:GetPlayers() do
+		watch(player)
+	end
+end
