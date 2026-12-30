@@ -16,6 +16,50 @@ Historial del proyecto, con lo más reciente arriba. No se reescriben entradas a
 
 ---
 
+## 30/12/2026 — Caída más rápida en vuelo (Claude Code)
+
+**Implementado:** en `glide` de `PlayerMovement.luau`, gravedad distinta al subir (144) y al bajar (230), con tope de caída de 150 studs/s. La gravedad suave tras soltar el gancho solo actúa mientras se sube a más de 32 studs/s. Valores en `Config/Movement.luau`.
+
+**Decisiones del usuario:** el jugador debe caer más rápido, porque parecía planear solo. Planear queda para Espacio. Los valores son de Claude Code, por validar.
+
+**Errores y soluciones:** al soltar el gancho había hasta 1,05 s de gravedad suave también al bajar, con la caída limitada a 32 studs/s, y el vuelo normal usaba 144 frente a los 196 del lugar → la caída suave queda solo en el planeo manual.
+
+**Probado** en Studio con entradas automáticas y un jugador:
+
+| Caso | Antes | Ahora |
+| --- | --- | --- |
+| Sujetar 0,5 s: bajada | 0,75 s desde 18 studs | 0,35 s desde 16 |
+| Sujetar 0,8 s: bajada | 0,83 s desde 33 studs | 0,40 s desde 22 |
+| Sujetar 0,8 s y planear: bajada | 1,99 s desde 36 studs | 1,98 s desde 36 |
+
+El circuito se completa con ritmo 800/250 ms (88 studs/s, altura 67) y la subida con gancho y Espacio llega a 99 studs.
+
+**Validado por el usuario:** probó el cambio y lo ve mucho mejor.
+
+**Pendiente:** los saltos tras soltar llegan menos alto. Sin probar el tope de 150, la distancia del impulso entre paredes, táctil, mando ni latencia.
+
+## 30/12/2026 — Volar repitiendo el gancho (Claude Code)
+
+**Implementado:** en `PlayerMovement.luau`, el impulso del gancho se gana con el tiempo. El tirón al enganchar se recarga en 0,9 s, o al tocar suelo o pared. El impulso y la gravedad suave al soltar piden 0,35 s de sujeción. El cable recoge con toda su fuerza a los 0,2 s. Los tres crecen al cuadrado. En el aire, el tirón vertical no pasa de la altura del ancla. Valores en `Config/Movement.luau`.
+
+**Decisiones del usuario:** avisó de que se podía volar repitiendo el clic derecho. La solución sin espera entre ganchos y sus valores son de Claude Code, por validar.
+
+**Errores y soluciones:** cada enganche fijaba al instante velocidad vertical y horizontal, soltar multiplicaba la velocidad por 1,065 y daba 1,05 s de gravedad suave, sin importar la duración → repetir clics era la forma más rápida de moverse. Con recarga lineal la altura se corrigió, pero el multiplicador seguía sumando hasta 113 studs/s → crecimiento al cuadrado.
+
+**Probado** en Studio con entradas automáticas en el circuito de balanceo:
+
+| Ritmo (sujetar/soltar) | Antes | Ahora |
+| --- | --- | --- |
+| 60/60 ms | 131 studs/s, altura 117 | 69 studs/s, altura 25 |
+| 100/80 ms | — | 77 studs/s, altura 33 |
+| 100/80 ms con Espacio | — | 49 studs/s, altura 39 |
+| 300/150 ms | — | 107 studs/s, altura 67 |
+| 800/250 ms | — | 83 studs/s, altura 92 |
+
+En la torre de 100 studs, repetir clics subía a 134; ahora se cae o se aterriza arriba. La subida manteniendo gancho y Espacio llega igual a la cima. Raíz: 496 bytes de atributos.
+
+**Pendiente:** que el usuario valide la sensación. Sin probar en táctil, mando ni con latencia.
+
 ## 30/12/2026 — Lanzamisiles y destrucción por corte recto (Claude Code)
 
 **Implementado:**

@@ -97,6 +97,7 @@ Comportamiento propuesto para el prototipo:
 - Si una superficie destruible desaparece, el gancho se libera de forma segura.
 - Las estructuras permanentes proporcionan anclajes incluso al final de la ronda.
 - Mantener el salto con el gancho puesto recoge el cable: el jugador sube hasta el ancla, se agarra a su pared o queda colgado del techo.
+- El impulso se gana sujetando el gancho. Repetir toques cortos no debe servir para volar ni superar a un buen balanceo.
 
 Reglas todavía por definir mediante pruebas: alcance máximo, tiempo de lanzamiento, aceleración, control aéreo, longitud de la cuerda, reducción de longitud y posibles límites de frecuencia. Disponibilidad ilimitada no significa ausencia de límites técnicos ni de validación del servidor.
 

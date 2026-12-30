@@ -1,8 +1,18 @@
 -- Distancias en studs, velocidades en studs/s y tiempos en segundos.
 return {
 	RunSpeed = 26,
-	FlightGravity = 144,
+	FlightGravity = 144, -- Al subir. También fija la altura del impulso en pared.
+	FallGravity = 230, -- Al bajar. La gravedad normal del lugar es 196.
+	FallSpeed = 150,
+	LaunchGravity = 92, -- Tras soltar el gancho, solo mientras sube deprisa.
+	LaunchRise = 32,
+	Glide = { RiseGravity = 92, Gravity = 54, FallSpeed = 19 }, -- Solo con el botón de planear.
 	Hook = {
+		-- El tirón al enganchar se recarga con el tiempo: repetir clics no suma impulso.
+		BurstRecharge = 0.9,
+		EarnTime = 0.35, -- Sujeción necesaria para el impulso completo al soltar.
+		TautTime = 0.2, -- El cable tarda esto en recoger con toda su fuerza.
+		LiftGravity = 92, -- Limita el tirón vertical a la altura del ancla.
 		ReleaseRise = 95, -- Tope de velocidad vertical al soltar el cable.
 		ReelSpeed = 82, -- Recoger cable manteniendo el salto.
 		ReelGravity = 30,

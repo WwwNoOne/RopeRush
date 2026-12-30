@@ -43,7 +43,16 @@ local function applyFlight(root, velocity, dt)
 	root.AssemblyLinearVelocity = velocity
 end
 
-local function connect(root, point, velocity)
+-- Parte del impulso que se ganó con el tiempo, de 0 a 1. Crece al cuadrado: muchos
+-- toques cortos suman menos que uno bien sujeto.
+local function earned(root, duration)
+	return math.clamp((time() - (root:GetAttribute("RushAt") or 0)) / duration, 0, 1) ^ 2
+end
+
+local function connect(root, point, velocity, grounded)
+	-- El suelo y las paredes lo recargan del todo: ahí se borra RushAt.
+	local charge = earned(root, Hook.BurstRecharge)
+	root:SetAttribute("RushAt", time())
 	root:SetAttribute("AimBallistic", nil)
 	local offset = point - root.Position
 	local toward = flat(offset)
@@ -51,15 +60,19 @@ local function connect(root, point, velocity)
 	local horizontal = flat(velocity)
 	-- El primer tirón eleva al jugador para dejar espacio debajo del arco.
 	local pull = 88 * math.clamp(toward.Magnitude / Hook.SteepRange, 0.1, 1)
-	horizontal += heading * math.clamp(pull - horizontal:Dot(heading), 0, 102)
+	horizontal += heading * math.clamp(pull - horizontal:Dot(heading), 0, 102) * charge
 	local lift = math.clamp(offset.Y * 0.55 + 30, 38, 70)
+	if not grounded then
+		-- En el aire el tirón nunca lleva por encima del ancla.
+		lift = math.min(lift, math.sqrt(2 * Hook.LiftGravity * math.max(0, offset.Y)))
+	end
 	root:SetAttribute("RushAnchor", point)
 	root:SetAttribute("RushNormal", -offset.Unit)
 	root:SetAttribute("RushLength", offset.Magnitude)
 	root:SetAttribute("RushRadius", math.max(14, offset.Y - 14))
 	root:SetAttribute("RushFlying", true)
 	root:SetAttribute("RushGrace", 0)
-	return horizontal + up * math.max(velocity.Y, lift)
+	return horizontal + up * (velocity.Y + math.max(0, lift - velocity.Y) * charge)
 end
 
 local function detach(humanoid, root)
@@ -68,7 +81,7 @@ local function detach(humanoid, root)
 	root:SetAttribute("RushNormal", nil)
 	root:SetAttribute("RushLength", nil)
 	root:SetAttribute("RushRadius", nil)
-	root:SetAttribute("RushGrace", 1.05)
+	root:SetAttribute("RushGrace", 1.05 * earned(root, Hook.EarnTime))
 end
 
 local function swing(root, velocity, offset, steer, dt)
@@ -87,7 +100,7 @@ local function swing(root, velocity, offset, steer, dt)
 	local radial = velocity:Dot(inward)
 	local tangent = velocity - inward * radial
 	local nextRadius = math.sqrt(math.max(0, length * length - (tangent.Magnitude * dt) ^ 2))
-	local minimum = math.clamp((distance - nextRadius) / dt, -150, 42)
+	local minimum = math.clamp((distance - nextRadius) / dt, -150, 42 * earned(root, Hook.TautTime))
 	if radial < minimum then
 		velocity += inward * (minimum - radial)
 	end
@@ -107,6 +120,7 @@ local function reelIn(root, velocity, offset, steer, hanging, dt)
 	local radial = velocity:Dot(inward)
 	local tangent = (velocity - inward * radial) * math.exp(-Hook.ReelDamping * dt)
 	local pull = math.clamp((distance - length) / dt, 0, Hook.ReelSpeed)
+		* earned(root, Hook.TautTime)
 	radial = math.max(radial, pull)
 	if hanging then
 		-- Frena antes del techo para quedar colgado sin golpearlo.
@@ -129,9 +143,15 @@ local function glide(root, velocity, steer, slow, dt)
 	end
 	local remaining = math.max(0, (root:GetAttribute("RushGrace") or 0) - dt)
 	root:SetAttribute("RushGrace", remaining)
-	local floating = slow or remaining > 0
-	local gravity = floating and (velocity.Y > 32 and 92 or 54) or Config.FlightGravity
-	local terminal = slow and 19 or (floating and 32 or 95)
+	-- Sin planeo, la subida conserva el impulso y la bajada es rápida.
+	local rising = velocity.Y > Config.LaunchRise
+	local gravity = velocity.Y > 0 and Config.FlightGravity or Config.FallGravity
+	if slow then
+		gravity = rising and Config.Glide.RiseGravity or Config.Glide.Gravity
+	elseif rising and remaining > 0 then
+		gravity = Config.LaunchGravity
+	end
+	local terminal = slow and Config.Glide.FallSpeed or Config.FallSpeed
 	local vertical = velocity.Y - gravity * dt
 	if vertical < -terminal then
 		vertical = math.min(-terminal, velocity.Y + 210 * dt)
@@ -179,11 +199,14 @@ function Movement.SimulatePlayer(player, humanoid, root, context, dt)
 		end
 	end
 	local steer = limit(flat(humanoid.MoveDirection), 1)
+	if (grounded or humanoid:GetAttribute("WallContact")) and root:GetAttribute("RushAt") then
+		root:SetAttribute("RushAt", nil)
+	end
 	if pressed and not anchor and aim:GetState() ~= Vector3.zero then
 		local point =
 			Targeting.resolve(root.Position, aim:GetState(), Targeting.params(root.Parent))
 		if point then
-			velocity = connect(root, point, velocity)
+			velocity = connect(root, point, velocity, grounded)
 			anchor = point
 		end
 	end
@@ -231,8 +254,9 @@ function Movement.SimulatePlayer(player, humanoid, root, context, dt)
 		end
 		detach(humanoid, root)
 		if not held then
-			velocity = flat(velocity) * 1.065
+			local boosted = flat(velocity) * 1.065
 				+ up * math.clamp(velocity.Y + 19, 18, Hook.ReleaseRise)
+			velocity = velocity:Lerp(boosted, earned(root, Hook.EarnTime))
 		end
 	elseif grounded then
 		if momentum then

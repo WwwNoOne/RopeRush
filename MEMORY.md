@@ -45,6 +45,8 @@ El joystick táctil controla el agarre y la escalada. Usar el salto nativo para 
 - Alcance del gancho: 195 studs. Carrera: 26 studs/s. Un salto normal cubre unos 14 studs.
 - Escalada sin límite a 22 studs/s, lateral a 18, salto vertical a 58. Borde en 0,22 s. La cara soltada se bloquea 0,3 s. Recogida de cable a 82 studs/s.
 - **Atributos:** máximo 1024 bytes por instancia (nombre + 6 + valor); al pasarse, el motor corta el paso de simulación. Movimiento en la raíz, pared y pose en `Humanoid`, arma en el modelo del personaje. No añadir estado nuevo a la raíz sin medir: Roblox ya usa unos 400 bytes.
+- El impulso del gancho se gana con el tiempo: tirón completo cada 0,9 s (o tras suelo o pared) e impulso al soltar tras 0,35 s sujeto. Repetir clics no debe ser mejor que balancearse.
+- Gravedad en vuelo: 144 al subir y 230 al bajar. Solo el botón de planear da caída suave (19 studs/s).
 - `Rocket`: 150 studs/s, alcance 400, recarga 1,2 s, radio 11, 70 de daño en el centro, 30 % a uno mismo, empuje 92. El cráter mide 14 studs.
 - Destrucción: el motor resuelve más o menos un corte por fotograma. Usar piezas destruibles grandes, una por pared. En Studio, `ServerStorage.ResetMap:Fire()` reconstruye el mapa.
 - `Pulse`: 25 de daño, alcance 350, un disparo cada 0,24 s, sin fuego amigo.
