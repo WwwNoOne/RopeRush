@@ -6,7 +6,7 @@ Contexto vigente para retomar el trabajo. El historial está en `BITACORA.md`.
 
 ## Dónde estamos
 
-Fase 1 del GDD (movimiento) con base jugable, y fase 2 (destrucción y combate) empezada.
+Fases 1 (movimiento) y 2 (destrucción y combate) con base jugable. Fase 3 (primera partida) empezada.
 
 | Sistema | Estado | Dónde |
 | --- | --- | --- |
@@ -16,7 +16,8 @@ Fase 1 del GDD (movimiento) con base jugable, y fase 2 (destrucción y combate) 
 | Mapa de pruebas | Listo | `scripts/build-greybox.luau` → `maps/Greybox.rbxm` → `Workspace.Greybox` |
 | Subida de assets | Script listo y clave con permiso `asset` de lectura y escritura. Ninguna subida real hecha | `scripts/upload-asset.sh` |
 | Destrucción | Corte recto y reinicio del mapa, probados en Studio con un jugador | `src/server/Destruction/Destruction.luau`, `src/shared/Config/Destruction.luau` |
-| Paquetes, colina, rondas | Sin empezar | — |
+| Equipos y ronda | Ciclo completo probado en Studio con un jugador. Falta probar con dos | `src/server/Round/RoundService.luau`, `src/shared/Config/Round.luau`, `src/client/UI/RoundHud.luau`, `src/client/Effects/TeamOutline.luau` |
+| Colina y paquetes | Sin empezar. El marcador lee los atributos `Blue` y `Red` de `RoundState` | — |
 
 ## Controles actuales
 
@@ -55,7 +56,9 @@ El joystick táctil controla el agarre y la escalada. Usar el salto nativo para 
 - `Pulse`: 25 de daño, alcance 350, un disparo cada 0,24 s, sin fuego amigo.
 - Pulse usa una guía recta. El zoom reduce el campo visual 6° y llega a 9° sobre enemigos o dianas `WeaponTarget`. El cálculo compartido admite arcos con `GravityScale` y `Speed`. La resolución sigue siendo instantánea.
 - Pulsar disparo en vuelo activa la ventana aérea de 0,8 s al 15 % de gravedad. Enfriamiento de 2 s desde que termina.
-- Etiquetas del mapa: `Permanent`, `Destructible`, `SwingTarget`, `PickupSpawn`, `HillZone`, `TeamSpawn`, `WeaponTarget`. Atributo `NoGrapple`.
+- Ronda: se entra pisando `JoinPad`. En Studio basta un jugador. Para adelantar una prueba, cambiar `EndsAt` de `ReplicatedStorage.RoundState` en el servidor.
+- `CharacterAutoLoads` está desactivado por código: solo `RoundService` crea personajes.
+- Etiquetas del mapa: `JoinPad`, `Permanent`, `Destructible`, `SwingTarget`, `PickupSpawn`, `HillZone`, `TeamSpawn`, `WeaponTarget`. Atributo `NoGrapple`.
 - El aviso de consola del asset `203785492` viene del plugin de Rojo, no del juego. Se puede ignorar.
 - `assets/images/VAIVÉN_ Arena de ganchos.png` es la referencia visual y de HUD.
 
@@ -81,4 +84,4 @@ El joystick táctil controla el agarre y la escalada. Usar el salto nativo para 
 3. Recorrer el circuito completo de balanceo.
 4. Decidir si se pueden doblar esquinas trepando; ahora el jugador se detiene en el canto.
 
-**Siguiente paso propuesto:** que el usuario valide la escopeta; después, la partida en la arena y una prueba con dos jugadores.
+**Siguiente paso propuesto:** colina y puntuación; después, paquetes de armas y una prueba con dos jugadores.

@@ -67,12 +67,12 @@ function WeaponPath.damage(weapon, distance)
 end
 
 -- Decide si el arma de un jugador afecta a otro. Sin dueño conocido afecta a todos.
+-- Quien espera fuera de la ronda no puede intervenir en ella, ni al revés.
 function WeaponPath.hostile(player, target, weapon)
-	return not player
-		or weapon.FriendlyFire
-		or player.Neutral
-		or target.Neutral
-		or player.Team ~= target.Team
+	if player and player.Neutral ~= target.Neutral then
+		return false
+	end
+	return not player or weapon.FriendlyFire or player.Neutral or player.Team ~= target.Team
 end
 
 -- Un accesorio también puede ser el primer contacto con un personaje.

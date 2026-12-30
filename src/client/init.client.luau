@@ -7,6 +7,7 @@ require(Shared:WaitForChild("Simulation")).Start()
 local setWeaponZoom = require(script.Effects.Flight)()
 require(script.Effects.Explosion)()
 require(script.Effects.Grenade)()
+require(script.Effects.TeamOutline)()
 local aim = require(script.Input.Aim)
 local Targeting = require(Shared.Grapple.Targeting)
 
@@ -18,6 +19,7 @@ gui.Name = "RushHUD"
 gui.ResetOnSpawn = false
 gui.IgnoreGuiInset = true
 gui.Parent = player:WaitForChild("PlayerGui")
+task.spawn(require(script.UI.RoundHud), gui)
 local mint = Color3.fromRGB(80, 255, 222)
 local ink = Color3.fromRGB(18, 31, 54)
 local function round(item, color)
@@ -113,6 +115,21 @@ local function updateViewOffset(camera, humanoid, active)
 		raisedSubject = humanoid
 	end
 end
+
+-- Cada aparición mira hacia donde apunta su plataforma. La cámara nativa conservaría
+-- la dirección anterior.
+local function faceForward(spawned)
+	local root = spawned:WaitForChild("HumanoidRootPart", 10)
+	if not root then
+		return
+	end
+	RunService.RenderStepped:Wait()
+	local camera = workspace.CurrentCamera
+	local look = root.CFrame.LookVector
+	camera.CFrame =
+		CFrame.lookAlong(camera.CFrame.Position, Vector3.new(look.X, -0.15, look.Z).Unit)
+end
+player.CharacterAdded:Connect(faceForward)
 
 RunService:BindToRenderStep("RushAim", Enum.RenderPriority.Camera.Value + 1, function()
 	local touch = Input.PreferredInput == Enum.PreferredInput.Touch

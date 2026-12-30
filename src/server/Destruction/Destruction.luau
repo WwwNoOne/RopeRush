@@ -15,6 +15,7 @@ local cutters = {} -- nombre del cráter -> pieza cortadora
 local records = {} -- pieza actual -> { origin, corner, color }
 local origins = {} -- pieza original -> { parent, pieces }
 local pending = {} -- pieza que se está cortando -> cortes en espera
+local loose = {} -- pieza suelta del mapa -> posición inicial
 local generation = 0
 
 local function recordOf(part)
@@ -152,9 +153,21 @@ function Destruction.reset()
 		origin.Parent = data.parent
 	end
 	records, origins, pending = {}, {}, {}
+	for part, frame in loose do
+		if part.Parent then
+			part.CFrame = frame
+			part.AssemblyLinearVelocity = Vector3.zero
+			part.AssemblyAngularVelocity = Vector3.zero
+		end
+	end
 end
 
 function Destruction.start()
+	for _, part in workspace.Greybox:GetDescendants() do
+		if part:IsA("BasePart") and not part.Anchored then
+			loose[part] = part.CFrame
+		end
+	end
 	for name, shape in Config.Craters do
 		local boxes = {}
 		for index, size in shape.Boxes do

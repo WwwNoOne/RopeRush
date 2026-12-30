@@ -16,6 +16,26 @@ Historial del proyecto, con lo más reciente arriba. No se reescriben entradas a
 
 ---
 
+## 30/12/2026 — Equipos y ronda (Claude Code)
+
+**Implementado:**
+- `src/server/Round/RoundService.luau`: fases Espera, Cuenta atrás, Ronda y Resultados; equipos Azul y Rojo; reaparición propia (`CharacterAutoLoads` desactivado). Publica el estado en atributos de `ReplicatedStorage.RoundState`.
+- Reparte los equipos por igual y mantiene juntos a los grupos de Roblox si no pasan de la mitad de la partida. Quien entra tarde va al equipo con menos jugadores. Si un equipo se vacía, gana el otro.
+- Plataforma `JoinPad` («JUGAR») junto a la aparición: solo entra en la partida quien la pisa, y sigue en las rondas siguientes. El resto del greybox queda libre para pruebas.
+- `TeamSpawn` pasa a ser `SpawnLocation`, con 3 s de protección.
+- El mapa se reconstruye al empezar y al acabar. `Destruction.reset()` también recoloca las cajas sueltas.
+- `WeaponPath.hostile`: quien está fuera de la ronda no daña a quien juega, ni al revés.
+- Cliente: `UI/RoundHud.luau` (marcador, tiempo y avisos), `Effects/TeamOutline.luau` (contorno del color del equipo) y cámara orientada hacia donde apunta la aparición.
+- Valores en `Config/Round.luau`: 240 s de ronda, 10 s de cuenta atrás, 8 s de resultados, 4 s de reaparición y mínimo de 2 jugadores (1 en Studio).
+
+**Decisiones del usuario:** empezar por equipos y ronda. La plataforma, la victoria por abandono y los valores que no salen del GDD son de Claude Code, por validar.
+
+**Errores y soluciones:** se aparecía mirando de lado a la colina → la cámara nativa conserva su dirección anterior → se orienta en cada aparición.
+
+**Probado** en Studio con un jugador, adelantando el reloj: entrada, cuenta atrás, aparición en la base con escudo, muerte, caída al vacío, resultado con el marcador forzado a 12-7, vuelta al centro y segunda ronda a cero. El mapa y las cajas se reconstruyen. Las reglas de daño entre equipos se comprobaron llamando a la función. StyLua, Selene y Rojo.
+
+**Pendiente:** todo lo que exige dos jugadores: reparto, contornos, entrada tardía, abandono y daño real entre equipos. Aún no se puntúa, así que las rondas reales acaban en empate hasta que exista la colina. No hay forma de salir de la partida sin dejar el juego.
+
 ## 30/12/2026 — Escopeta (Claude Code)
 
 **Implementado:**

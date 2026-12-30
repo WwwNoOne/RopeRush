@@ -9,6 +9,7 @@
 --   HillZone      cian          volumen de captura
 --   TeamSpawn     color equipo  atributo Team = "Blue" | "Red"
 --   WeaponTarget  naranja       diana
+--   JoinPad       verde claro   plataforma para entrar en la partida
 -- Morado: atributo NoGrapple, el gancho no se engancha.
 
 local fs = require("@lune/fs")
@@ -198,6 +199,9 @@ do
 		solid(hub, "Road", axis * at(0, 0, -10 - length / 2), strip, color)
 		label(hub, axis * at(0, 13, -46), name, 4)
 	end
+	local pad = Vector3.new(14, 0.4, 14)
+	part(hub, "JoinPad", at(20, 0.2, -20), pad, rgb(120, 235, 130), "JoinPad")
+	label(hub, at(20, 8, -20), "JUGAR", 3)
 	gantry(hub, at(30, 0, -75), 54, 30)
 	gantry(hub, at(-30, 0, -130) * turn(180), 62, 30)
 end
@@ -254,10 +258,11 @@ do
 		for _, z in { -14, 0, 14 } do
 			local size = Vector3.new(6, 0.4, 6)
 			local frame = side * at(-116, 14.2, z) * turn(-90)
-			part(arena, "TeamSpawn", frame, size, TEAM[team], "TeamSpawn"):SetAttribute(
-				"Team",
-				team
-			)
+			local point =
+				part(arena, "TeamSpawn", frame, size, TEAM[team], "TeamSpawn", "SpawnLocation")
+			point:SetAttribute("Team", team)
+			point.Neutral = false -- El servidor le pone el color del equipo.
+			point.Duration = 3 -- Segundos de protección al aparecer.
 		end
 		for _, z in { -16, 16 } do
 			wall(arena, side * at(-93, 14, z) * turn(90), 2, 1, Vector3.new(6, 5, 3))
