@@ -1,8 +1,8 @@
 local Config = require(script.Parent.Parent.Config.Combat)
+local Rockets = require(script.Parent.Rockets)
 local AirAim = Config.AirAim
 local Combat = {}
 Combat.Actions = {
-	{ Name = "WeaponAim", Type = Enum.InputActionType.Bool, Keys = Config.Controls.Aim },
 	{ Name = "WeaponFire", Type = Enum.InputActionType.Bool, Keys = Config.Controls.Fire },
 	{
 		Name = "WeaponDirection",
@@ -12,21 +12,12 @@ Combat.Actions = {
 	},
 }
 
--- Registra los flancos incluso durante el enfriamiento o con el cursor libre.
--- Mantener un botón pulsado nunca crea una segunda activación.
-local function justPressed(root, attribute, down)
-	local previous = root:GetAttribute(attribute)
-	if previous == nil or previous ~= down then
-		root:SetAttribute(attribute, down)
-	end
-	return down and previous == false
-end
-
 -- Marca el fin una sola vez para que las cancelaciones no prolonguen la espera.
 function Combat.endAim(root)
-	if root:GetAttribute("AirAimUntil") then
-		root:SetAttribute("AirAimUntil", nil)
-		root:SetAttribute("AirAimReady", time() + AirAim.Cooldown)
+	local character = root.Parent
+	if character:GetAttribute("AirAimUntil") then
+		character:SetAttribute("AirAimUntil", nil)
+		character:SetAttribute("AirAimReady", time() + AirAim.Cooldown)
 	end
 end
 
@@ -37,19 +28,27 @@ end
 
 -- El servidor y la predicción local consumen la misma entrada antes del movimiento.
 -- La dirección es una sugerencia. Ninguna entrada incluye daño, víctima u origen.
-function Combat.SimulatePlayer(_, humanoid, root, context)
-	local aim = context:FindFirstChild("WeaponAim")
+function Combat.SimulatePlayer(player, humanoid, root, context)
+	local character = root.Parent
 	local fire = context:FindFirstChild("WeaponFire")
 	local sight = context:FindFirstChild("WeaponDirection")
 	local hook = context:FindFirstChild("RushHook")
-	if not aim or not fire or not sight or not hook then
+	if not fire or not sight or not hook then
+		character:SetAttribute("WeaponPrepared", nil)
 		Combat.endAim(root)
 		return
 	end
-	local aimPressed = justPressed(root, "WeaponAimDown", aim:GetState())
-	local firePressed = justPressed(root, "WeaponFireDown", fire:GetState())
+	-- Una pulsación prepara el tiro. Soltar confirma la última dirección válida.
+	local down = fire:GetState()
+	local previous = character:GetAttribute("WeaponFireDown")
+	local pressed = down and previous == false
+	if previous ~= down then
+		character:SetAttribute("WeaponFireDown", down)
+	end
 	local direction = sight:GetState()
-	local weapon = Config.Weapons[root:GetAttribute("WeaponId")]
+	local weaponId = character:GetAttribute("WeaponId")
+	local weapon = Config.Weapons[weaponId]
+	local prepared = character:GetAttribute("WeaponPrepared")
 	local state = humanoid:GetState()
 	local enabled = weapon
 		and humanoid.Health > 0
@@ -57,30 +56,40 @@ function Combat.SimulatePlayer(_, humanoid, root, context)
 		and not root.Anchored
 		and state ~= Enum.HumanoidStateType.Dead
 		and math.abs(direction.Magnitude - 1) < 0.01
-	if not enabled then
+	if not enabled or (prepared and prepared ~= weaponId) then
+		character:SetAttribute("WeaponPrepared", nil)
 		Combat.endAim(root)
 		return
 	end
 
 	local now = time()
-	local fired = firePressed and now >= (root:GetAttribute("WeaponNextFire") or 0)
+	local released = not down and previous and prepared == weaponId
+	if pressed then
+		character:SetAttribute("WeaponPrepared", weaponId)
+	elseif released then
+		character:SetAttribute("WeaponPrepared", nil)
+	end
+	local fired = released and now >= (character:GetAttribute("WeaponNextFire") or 0)
 	if fired then
-		root:SetAttribute("WeaponNextFire", now + weapon.FireInterval)
-		root:SetAttribute("WeaponShotDirection", direction.Unit)
-		root:SetAttribute("WeaponShotAt", now)
+		character:SetAttribute("WeaponNextFire", now + weapon.FireInterval)
+		character:SetAttribute("WeaponShotDirection", direction.Unit)
+		character:SetAttribute("WeaponShotAt", now)
+		if weapon.Speed then
+			Rockets.launch(player, character, root, weaponId, direction.Unit)
+		end
 	end
 
-	local activeUntil = root:GetAttribute("AirAimUntil")
+	local activeUntil = character:GetAttribute("AirAimUntil")
 	local airborne = humanoid.FloorMaterial == Enum.Material.Air
 		and (state == Enum.HumanoidStateType.Freefall or state == Enum.HumanoidStateType.Jumping)
-	if fired or not airborne or hook:GetState() or root:GetAttribute("WallContact") then
+	if released or not airborne or hook:GetState() or humanoid:GetAttribute("WallContact") then
 		Combat.endAim(root)
 	elseif activeUntil then
 		if now + 0.00001 >= activeUntil then
 			Combat.endAim(root)
 		end
-	elseif aimPressed and now >= (root:GetAttribute("AirAimReady") or 0) then
-		root:SetAttribute("AirAimUntil", now + AirAim.Duration)
+	elseif pressed and now >= (character:GetAttribute("AirAimReady") or 0) then
+		character:SetAttribute("AirAimUntil", now + AirAim.Duration)
 	end
 end
 

@@ -1,15 +1,36 @@
 local CollectionService = game:GetService("CollectionService")
 local Targeting = require(game.ReplicatedStorage.Shared.Grapple.Targeting)
 
--- Un impacto directo tiene prioridad sobre los puntos de asistencia del circuito.
+-- Rayos alrededor de la mira, de dentro hacia fuera y primero hacia arriba.
+local cone = {}
+for _, degrees in { 2, 4.5 } do
+	for _, turn in { 0, 45, -45, 90, -90, 135, -135, 180 } do
+		table.insert(
+			cone,
+			CFrame.Angles(0, 0, math.rad(turn)) * CFrame.Angles(math.rad(degrees), 0, 0)
+		)
+	end
+end
+
+-- Un impacto directo tiene prioridad. Después busca un borde próximo a la mira
+-- y por último los puntos de asistencia del circuito.
 return function(camera, screenPosition, root, params)
 	local ray = camera:ViewportPointToRay(screenPosition.X, screenPosition.Y)
 	local origin = root.Position
-	local hit = workspace:Raycast(ray.Origin, ray.Direction * (Targeting.Range + 30), params)
-	if Targeting.valid(hit, origin) then
-		local exact = Targeting.resolve(origin, hit.Position, params)
-		if exact then
-			return exact
+	local function surface(direction)
+		local hit = workspace:Raycast(ray.Origin, direction * (Targeting.Range + 30), params)
+		return Targeting.valid(hit, origin) and Targeting.resolve(origin, hit.Position, params)
+			or nil
+	end
+	local exact = surface(ray.Direction)
+	if exact then
+		return exact
+	end
+	local view = CFrame.lookAlong(ray.Origin, ray.Direction).Rotation
+	for _, offset in cone do
+		local near = surface((view * offset).LookVector)
+		if near then
+			return near
 		end
 	end
 	local best, score = nil, -math.huge

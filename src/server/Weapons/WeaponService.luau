@@ -1,5 +1,6 @@
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local WeaponPath = require(game.ReplicatedStorage.Shared.WeaponPath)
 local Config = require(game.ReplicatedStorage.Shared.Config.Combat)
 
 -- Prototipo de muñeca sin Tool, masa, colisión ni interferencia con los rayos.
@@ -26,7 +27,7 @@ end
 local function equip(character)
 	local root = character:WaitForChild("HumanoidRootPart", 10)
 	local hand = character:WaitForChild("RightHand", 5) or character:FindFirstChild("Right Arm")
-	if not root or not hand or not character.Parent or root:GetAttribute("WeaponId") then
+	if not root or not hand or not character.Parent or character:GetAttribute("WeaponId") then
 		return
 	end
 	local weaponId = Config.DefaultWeapon
@@ -46,52 +47,41 @@ local function equip(character)
 			Color3.fromRGB(255, 163, 56)
 		)
 		muzzle.Material = Enum.Material.Neon
+	elseif weaponId == "Rocket" then
+		mount(
+			hand,
+			"Rocket",
+			Vector3.new(0.95, 2.7, 0.95),
+			Vector3.new(0.4, -0.25, 0),
+			Color3.fromRGB(52, 60, 78)
+		)
+		local muzzle = mount(
+			hand,
+			"Muzzle",
+			Vector3.new(1.15, 0.35, 1.15),
+			Vector3.new(0.4, -1.65, 0),
+			Color3.fromRGB(235, 90, 60)
+		)
+		muzzle.Material = Enum.Material.SmoothPlastic
 	end
-	root:SetAttribute("WeaponId", weaponId)
-end
-
--- Busca el humanoide incluso si el primer impacto fue un accesorio.
-local function victimOf(part)
-	local current = part.Parent
-	while current and current ~= workspace do
-		if current:IsA("Model") then
-			local humanoid = current:FindFirstChildOfClass("Humanoid")
-			if humanoid then
-				return humanoid
-			end
-		end
-		current = current.Parent
-	end
-	return nil
-end
-
--- TakeDamage respeta la protección de reaparición y el resto de fuentes de salud.
-local function damage(player, humanoid, weapon)
-	if not humanoid or humanoid.Health <= 0 or humanoid.Parent == player.Character then
-		return false
-	end
-	local target = Players:GetPlayerFromCharacter(humanoid.Parent)
-	if
-		target
-		and not weapon.FriendlyFire
-		and not player.Neutral
-		and not target.Neutral
-		and player.Team == target.Team
-	then
-		return false
-	end
-	local before = humanoid.Health
-	humanoid:TakeDamage(weapon.Damage)
-	return humanoid.Health < before
+	character:SetAttribute("WeaponId", weaponId)
 end
 
 -- El rayo físico sale del personaje en el servidor. Nunca se recibe una víctima.
-local function resolveShot(player, character, root, shotAt)
-	local weapon = Config.Weapons[root:GetAttribute("WeaponId")]
+local function resolveShot(player, character, shotAt)
+	local weapon = Config.Weapons[character:GetAttribute("WeaponId")]
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	local head = character:FindFirstChild("Head")
-	local direction = root:GetAttribute("WeaponShotDirection")
-	if not weapon or not humanoid or humanoid.Health <= 0 or not head or not direction then
+	local direction = character:GetAttribute("WeaponShotDirection")
+	-- Los misiles vuelan en la simulación y los resuelve ExplosionService.
+	if
+		not weapon
+		or weapon.Speed
+		or not humanoid
+		or humanoid.Health <= 0
+		or not head
+		or not direction
+	then
 		return
 	end
 	if not (math.abs(direction.Magnitude - 1) < 0.01) then
@@ -101,13 +91,17 @@ local function resolveShot(player, character, root, shotAt)
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.FilterDescendantsInstances = { character }
 	params.IgnoreWater = true
-	local origin = head.Position
-	local ray = direction.Unit * weapon.Range
-	local hit = workspace:Raycast(origin, ray, params)
-	if hit and damage(player, victimOf(hit.Instance), weapon) then
-		root:SetAttribute("WeaponHitAt", shotAt)
+	local hit, endpoint = WeaponPath.cast(head.Position, direction.Unit, weapon, params)
+	local victim = hit and WeaponPath.enemy(player, hit.Instance, weapon)
+	if victim then
+		-- Solo el servidor aplica daño y comprueba la protección de reaparición.
+		local before = victim.Health
+		victim:TakeDamage(weapon.Damage)
+		if victim.Health < before then
+			character:SetAttribute("WeaponHitAt", shotAt)
+		end
 	end
-	return hit and hit.Position or origin + ray
+	return endpoint
 end
 
 -- Consume una vez cada disparo aceptado por la simulación autoritativa.
@@ -116,12 +110,12 @@ local function resolveShots()
 	for _, player in Players:GetPlayers() do
 		local character = player.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart")
-		local shotAt = root and root:GetAttribute("WeaponShotAt")
-		if shotAt and shotAt ~= root:GetAttribute("WeaponResolvedAt") then
+		local shotAt = root and character:GetAttribute("WeaponShotAt")
+		if shotAt and shotAt ~= character:GetAttribute("WeaponResolvedAt") then
 			-- Consume también los rechazos para no repetirlos tras un cambio de estado.
-			local impact = resolveShot(player, character, root, shotAt)
-			root:SetAttribute("WeaponImpact", impact)
-			root:SetAttribute("WeaponResolvedAt", shotAt)
+			local impact = resolveShot(player, character, shotAt)
+			character:SetAttribute("WeaponImpact", impact)
+			character:SetAttribute("WeaponResolvedAt", shotAt)
 		end
 	end
 end

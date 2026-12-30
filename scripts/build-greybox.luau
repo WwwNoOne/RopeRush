@@ -61,7 +61,7 @@ local function solid(parent, name, frame, size, color, class)
 	return part(parent, name, frame * at(0, size.Y / 2, 0), size, color, "Permanent", class)
 end
 
--- Dos tonos alternos para distinguir a simple vista qué sección se rompe.
+-- Dos tonos alternos para distinguir las piezas vecinas.
 local dark = false
 local function brick(parent, frame, size)
 	dark = not dark
@@ -107,14 +107,45 @@ local function label(parent, frame, text, height)
 	gui.Parent = holder
 end
 
--- Muro de secciones destruibles a lo largo de X. `skip(columna, fila)` deja huecos.
+-- Muro destruible a lo largo de X. `skip(columna, fila)` deja huecos.
+-- Une las celdas en los rectángulos más grandes posibles: el motor resuelve más o
+-- menos un corte por fotograma, así que conviene que cada impacto toque pocas piezas.
 local function wall(parent, frame, columns, rows, size, skip)
-	for column = 1, columns do
-		dark = column % 2 == 0
-		for row = 1, rows do
-			if not (skip and skip(column, row)) then
-				local x = (column - (columns + 1) / 2) * size.X
-				brick(parent, frame * at(x, (row - 1) * size.Y, 0), size)
+	local used = {}
+	local function free(column, row)
+		return column <= columns
+			and row <= rows
+			and not used[column + row * 1000]
+			and not (skip and skip(column, row))
+	end
+	for row = 1, rows do
+		for column = 1, columns do
+			if free(column, row) then
+				local right, top = column, row
+				while free(right + 1, row) do
+					right += 1
+				end
+				local grows = true
+				while grows do
+					for c = column, right do
+						grows = grows and free(c, top + 1)
+					end
+					if grows then
+						top += 1
+					end
+				end
+				for c = column, right do
+					for r = row, top do
+						used[c + r * 1000] = true
+					end
+				end
+				local x = ((column + right) / 2 - (columns + 1) / 2) * size.X
+				local width, height = right - column + 1, top - row + 1
+				brick(
+					parent,
+					frame * at(x, (row - 1) * size.Y, 0),
+					Vector3.new(width * size.X, height * size.Y, size.Z)
+				)
 			end
 		end
 	end
@@ -133,11 +164,7 @@ local function house(parent, frame)
 	wall(parent, frame * at(0, 0, 10.5), 5, 3, size, door)
 	wall(parent, frame * at(-13.5, 0, 0) * turn(90), 3, 3, size, window)
 	wall(parent, frame * at(13.5, 0, 0) * turn(90), 3, 3, size, window)
-	for x = -1, 1 do
-		for z = -1, 1, 2 do
-			brick(parent, frame * at(x * 10, 15, z * 6), Vector3.new(10, 2, 12))
-		end
-	end
+	brick(parent, frame * at(0, 15, 0), Vector3.new(30, 2, 24))
 end
 
 local function pickup(parent, frame)
@@ -237,9 +264,7 @@ do
 		end
 
 		-- Puente destruible sobre pilares permanentes.
-		for plank = 0, 10 do
-			brick(arena, side * at(-27 - plank * 6, 12, 0), Vector3.new(6, 2, 10))
-		end
+		brick(arena, side * at(-57, 12, 0), Vector3.new(66, 2, 10))
 		for _, x in { -46, -68 } do
 			solid(arena, "BridgePillar", side * at(x, 0, 0), Vector3.new(4, 12, 8), STONE)
 		end
@@ -361,9 +386,7 @@ do
 	-- 3. Penetración: muros destruibles de 1, 2 y 3 capas.
 	for layers = 1, 3 do
 		local frame = line * at(8 + layers * 20, 0, -50)
-		for layer = 1, layers do
-			wall(range, frame * at(0, 0, -(layer - 1) * 3), 4, 4, Vector3.new(4, 4, 3))
-		end
+		brick(range, frame * at(0, 0, -(layers - 1) * 1.5), Vector3.new(16, 16, layers * 3))
 		label(range, frame * at(0, 20, 0), `{layers} capa{layers > 1 and "s" or ""}`, 2)
 	end
 
@@ -413,20 +436,12 @@ do
 		end
 		solid(lab, "RoofBeam", roof * at(x, 52, 0), Vector3.new(6, 6, 38), INK)
 	end
-	for x = -2, 2 do
-		for z = -1, 1 do
-			brick(lab, roof * at(x * 12, 52, z * 12), Vector3.new(12, 3, 12))
-		end
-	end
+	brick(lab, roof * at(0, 52, 0), Vector3.new(60, 3, 36))
 	label(lab, roof * at(0, 12, 26), "TECHO DESTRUIBLE\nel anclaje desaparece", 2)
 
 	-- 3. Torre maciza.
-	for level = 0, 7 do
-		for _, x in { -4, 4 } do
-			for _, z in { -4, 4 } do
-				brick(lab, base * at(-60 + x, level * 6, -110 + z), Vector3.new(8, 6, 8))
-			end
-		end
+	for level = 0, 2 do
+		brick(lab, base * at(-60, level * 16, -110), Vector3.new(16, 16, 16))
 	end
 	label(lab, base * at(-60, 54, -110), "TORRE", 2)
 

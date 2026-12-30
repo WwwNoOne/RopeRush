@@ -1,11 +1,14 @@
 local clips = require(script.Parent.Parent.FlightPoses)
 local Config = require(script.Parent.Parent.Config.Combat)
+local Mantle = require(script.Parent.Parent.Config.Movement).Mantle
 
 local function sample(name, elapsed)
 	local frames = clips[name]
 	local duration = frames[#frames][1]
-	if name == "Swing" or name == "Glide" then
+	if name == "Swing" or name == "Glide" or name == "WallClimb" then
 		elapsed %= duration
+	elseif name == "Mantle" then
+		elapsed /= Mantle.Duration
 	end
 	for i = 2, #frames do
 		local a, b = frames[i - 1], frames[i]
@@ -35,15 +38,24 @@ local parts = {
 	LeftAnkle = "LeftFoot",
 }
 
-local function phase(root, previous, elapsed)
-	if root:GetAttribute("WallContact") then
-		return "WallGrip"
+local function phase(humanoid, root, previous, elapsed)
+	if humanoid:GetAttribute("WallContact") then
+		if humanoid:GetAttribute("WallTop") then
+			return "Mantle"
+		end
+		return humanoid:GetAttribute("WallClimbing") and "WallClimb" or "WallGrip"
 	end
 	if root:GetAttribute("RushAnchor") then
 		if previous == "Swing" or (previous == "Cast" and elapsed >= 0.23) then
 			return "Swing"
 		end
 		return "Cast"
+	end
+	if
+		time() - (humanoid:GetAttribute("WallKickAt") or -1) < 0.42
+		and root:GetAttribute("RushFlying")
+	then
+		return "WallKick"
 	end
 	if root:GetAttribute("RushFlying") then
 		if
@@ -55,10 +67,12 @@ local function phase(root, previous, elapsed)
 		end
 		return root.AssemblyLinearVelocity.Y < -42 and "Dive" or "Glide"
 	end
-	if time() - (root:GetAttribute("WallKickAt") or -1) < 0.42 then
-		return "WallKick"
-	end
-	if previous == "WallGrip" or previous == "WallKick" then
+	if
+		previous == "WallGrip"
+		or previous == "WallClimb"
+		or previous == "Mantle"
+		or previous == "WallKick"
+	then
 		return nil
 	end
 	if previous and (previous ~= "Land" or elapsed < 0.42) then
@@ -79,29 +93,29 @@ local function simulate(_, humanoid, root, _, dt)
 		return
 	end
 	local character = root.Parent
-	local old = root:GetAttribute("RushClip")
-	local elapsed = root:GetAttribute("RushTime") or 0
-	local clip = phase(root, old, elapsed)
+	local old = humanoid:GetAttribute("RushClip")
+	local elapsed = humanoid:GetAttribute("RushTime") or 0
+	local clip = phase(humanoid, root, old, elapsed)
 	if humanoid.Health <= 0 or humanoid.Sit then
 		clip = nil
 	end
 	if old ~= clip then
-		root:SetAttribute("RushPrior", old)
-		root:SetAttribute("RushPriorTime", elapsed)
-		root:SetAttribute("RushClip", clip)
+		humanoid:SetAttribute("RushPrior", old)
+		humanoid:SetAttribute("RushPriorTime", elapsed)
+		humanoid:SetAttribute("RushClip", clip)
 		elapsed = 0
 	end
 	if not clip then
 		return
 	end
 	elapsed += dt
-	root:SetAttribute("RushTime", elapsed)
+	humanoid:SetAttribute("RushTime", elapsed)
 	local a, b, t = sample(clip, elapsed)
-	local prior = root:GetAttribute("RushPrior")
+	local prior = humanoid:GetAttribute("RushPrior")
 	local mix = math.min(elapsed / 0.105, 1)
 	local from, to, blend
 	if prior and mix < 1 then
-		from, to, blend = sample(prior, root:GetAttribute("RushPriorTime"))
+		from, to, blend = sample(prior, humanoid:GetAttribute("RushPriorTime"))
 	end
 	local anchor = root:GetAttribute("RushAnchor")
 	local torso = character:FindFirstChild("UpperTorso")
@@ -128,6 +142,11 @@ local function simulate(_, humanoid, root, _, dt)
 		end
 		if clip == "Land" then
 			target = target:Lerp(joint.Transform, math.clamp((elapsed - 0.23) / 0.19, 0, 1))
+		elseif clip == "Mantle" then
+			target = target:Lerp(
+				joint.Transform,
+				math.clamp((elapsed / Mantle.Duration - 0.68) / 0.32, 0, 1)
+			)
 		end
 		joint.Transform = target
 	end
@@ -135,14 +154,15 @@ end
 
 -- Apunta el brazo libre tras animar el cuerpo. La cuerda conserva la mano al balancearse.
 local function pointWeapon(root, context)
-	if root:GetAttribute("RushAnchor") or not root:GetAttribute("WeaponId") then
+	if root:GetAttribute("RushAnchor") or not root.Parent:GetAttribute("WeaponId") then
 		return
 	end
-	local recent = time() - (root:GetAttribute("WeaponShotAt") or -1) < Config.Feedback.ArmHold
+	local recent = time() - (root.Parent:GetAttribute("WeaponShotAt") or -1)
+		< Config.Feedback.ArmHold
 	if
 		not recent
-		and not root:GetAttribute("AirAimUntil")
-		and not root:GetAttribute("WeaponAimDown")
+		and not root.Parent:GetAttribute("AirAimUntil")
+		and not root.Parent:GetAttribute("WeaponPrepared")
 	then
 		return
 	end

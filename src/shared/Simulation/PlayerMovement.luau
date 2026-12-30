@@ -1,6 +1,8 @@
 local Targeting = require(script.Parent.Parent.Grapple.Targeting)
 local WallGrip = require(script.Parent.WallGrip)
+local Config = require(script.Parent.Parent.Config.Movement)
 local Combat = require(script.Parent.Combat)
+local Hook = Config.Hook
 local Movement = {}
 Movement.Actions = {
 	{
@@ -48,7 +50,8 @@ local function connect(root, point, velocity)
 	local heading = toward.Magnitude > 1 and toward.Unit or flat(root.CFrame.LookVector)
 	local horizontal = flat(velocity)
 	-- El primer tirón eleva al jugador para dejar espacio debajo del arco.
-	horizontal += heading * math.clamp(88 - horizontal:Dot(heading), 0, 102)
+	local pull = 88 * math.clamp(toward.Magnitude / Hook.SteepRange, 0.1, 1)
+	horizontal += heading * math.clamp(pull - horizontal:Dot(heading), 0, 102)
 	local lift = math.clamp(offset.Y * 0.55 + 30, 38, 70)
 	root:SetAttribute("RushAnchor", point)
 	root:SetAttribute("RushNormal", -offset.Unit)
@@ -59,7 +62,8 @@ local function connect(root, point, velocity)
 	return horizontal + up * math.max(velocity.Y, lift)
 end
 
-local function detach(root)
+local function detach(humanoid, root)
+	humanoid:SetAttribute("WallAfterHook", time() + Config.Wall.HookGrace)
 	root:SetAttribute("RushAnchor", nil)
 	root:SetAttribute("RushNormal", nil)
 	root:SetAttribute("RushLength", nil)
@@ -90,6 +94,27 @@ local function swing(root, velocity, offset, steer, dt)
 	return limit(velocity, 148)
 end
 
+-- Recoge el cable hacia el ancla. Soltarlo a mitad de camino lanza al jugador.
+local function reelIn(root, velocity, offset, steer, hanging, dt)
+	local distance = offset.Magnitude
+	local inward = offset.Unit
+	local stop = hanging and Hook.HangLength or 1.5
+	local length = math.min(root:GetAttribute("RushLength"), distance + 0.15)
+	-- Un obstáculo no acumula tirón: el cable nunca se adelanta más de unos studs.
+	length = math.max(stop, distance - 3, length - Hook.ReelSpeed * dt)
+	root:SetAttribute("RushLength", length)
+	velocity += (up * (workspace.Gravity - Hook.ReelGravity) + steer * 40) * dt
+	local radial = velocity:Dot(inward)
+	local tangent = (velocity - inward * radial) * math.exp(-Hook.ReelDamping * dt)
+	local pull = math.clamp((distance - length) / dt, 0, Hook.ReelSpeed)
+	radial = math.max(radial, pull)
+	if hanging then
+		-- Frena antes del techo para quedar colgado sin golpearlo.
+		radial = math.min(radial, (distance - stop) * Hook.HangResponse)
+	end
+	return limit(tangent + inward * radial, 148)
+end
+
 -- Mantiene el control horizontal tras soltar el gancho, también después de apuntar.
 local function glide(root, velocity, steer, slow, dt)
 	local horizontal = flat(velocity)
@@ -105,7 +130,7 @@ local function glide(root, velocity, steer, slow, dt)
 	local remaining = math.max(0, (root:GetAttribute("RushGrace") or 0) - dt)
 	root:SetAttribute("RushGrace", remaining)
 	local floating = slow or remaining > 0
-	local gravity = floating and (velocity.Y > 32 and 92 or 54) or 144
+	local gravity = floating and (velocity.Y > 32 and 92 or 54) or Config.FlightGravity
 	local terminal = slow and 19 or (floating and 32 or 95)
 	local vertical = velocity.Y - gravity * dt
 	if vertical < -terminal then
@@ -134,9 +159,9 @@ function Movement.SimulatePlayer(player, humanoid, root, context, dt)
 		or state == Enum.HumanoidStateType.Climbing
 	then
 		if anchor then
-			detach(root)
+			detach(humanoid, root)
 		end
-		WallGrip.release(root)
+		WallGrip.release(humanoid)
 		Combat.endAim(root)
 		root:SetAttribute("AimBallistic", nil)
 		root:SetAttribute("RushMomentum", nil)
@@ -146,7 +171,7 @@ function Movement.SimulatePlayer(player, humanoid, root, context, dt)
 	local velocity = root.AssemblyLinearVelocity
 	local grounded = humanoid.FloorMaterial ~= Enum.Material.Air and velocity.Y < 5
 	local momentum = root:GetAttribute("RushMomentum")
-	local aiming = root:GetAttribute("AirAimUntil") ~= nil
+	local aiming = root.Parent:GetAttribute("AirAimUntil") ~= nil
 	if (root:GetAttribute("RushFlying") or aiming) and momentum and not grounded then
 		local drag = momentum - flat(velocity)
 		if drag.Magnitude < 220 * dt then
@@ -162,7 +187,7 @@ function Movement.SimulatePlayer(player, humanoid, root, context, dt)
 			anchor = point
 		end
 	end
-	if WallGrip.step(player, root, grounded, anchor) then
+	if WallGrip.step(player, humanoid, root, grounded, anchor, steer, dt) then
 		Combat.endAim(root)
 		root:SetAttribute("AimBallistic", nil)
 		return
@@ -172,21 +197,42 @@ function Movement.SimulatePlayer(player, humanoid, root, context, dt)
 		local normal = root:GetAttribute("RushNormal")
 		local support =
 			workspace:Raycast(anchor + normal * 0.45, -normal * 0.9, Targeting.params(root.Parent))
+		-- El mismo botón que planea recoge el cable mientras hay gancho.
+		local reel = float:GetState()
+		local sideways = support and math.abs(support.Normal.Y) < Config.Wall.MaxNormalY
 		if
 			held
 			and support
 			and support.Instance.Anchored
 			and not support.Instance:GetAttribute("NoGrapple")
-			and offset.Magnitude > 7
+			and offset.Magnitude > (reel and 3 or 7)
 			and offset.Magnitude < Targeting.Range + 6
 		then
 			Combat.endAim(root)
-			applyFlight(root, swing(root, velocity, offset, steer, dt), dt)
+			if sideways and offset.Magnitude < Hook.CatchRange then
+				local toward = -flat(support.Normal).Unit
+				if
+					(reel or steer:Dot(toward) > Config.Wall.ApproachDot)
+					and WallGrip.catch(humanoid, root, toward)
+				then
+					detach(humanoid, root)
+					root:SetAttribute("RushGrace", 0)
+					root:SetAttribute("AimBallistic", nil)
+					return
+				end
+			end
+			if reel then
+				velocity = reelIn(root, velocity, offset, steer, not sideways, dt)
+			else
+				velocity = swing(root, velocity, offset, steer, dt)
+			end
+			applyFlight(root, velocity, dt)
 			return
 		end
-		detach(root)
+		detach(humanoid, root)
 		if not held then
-			velocity = flat(velocity) * 1.065 + up * math.clamp(velocity.Y + 19, 18, 70)
+			velocity = flat(velocity) * 1.065
+				+ up * math.clamp(velocity.Y + 19, 18, Hook.ReleaseRise)
 		end
 	elseif grounded then
 		if momentum then
@@ -198,7 +244,7 @@ function Movement.SimulatePlayer(player, humanoid, root, context, dt)
 		end
 		if not root:GetAttribute("RushReady") then
 			root:SetAttribute("RushReady", true)
-			humanoid.WalkSpeed = 26
+			humanoid.WalkSpeed = Config.RunSpeed
 		end
 		return
 	end
@@ -215,12 +261,14 @@ function Movement.SimulatePlayer(player, humanoid, root, context, dt)
 		if momentum then
 			root:SetAttribute("RushMomentum", nil)
 		end
-		if root:GetAttribute("WallJumpHeld") or not float:GetState() or velocity.Y > -6 then
+		if humanoid:GetAttribute("WallJumpHeld") or not float:GetState() or velocity.Y > -6 then
 			return
 		end
 		root:SetAttribute("RushFlying", true)
 		root:SetAttribute("RushGrace", 0)
 	end
-	applyFlight(root, glide(root, velocity, steer, float:GetState(), dt), dt)
+	-- Mantener el mismo salto que impulsó la salida no activa el planeo.
+	local slow = float:GetState() and not humanoid:GetAttribute("WallJumpHeld")
+	applyFlight(root, glide(root, velocity, steer, slow, dt), dt)
 end
 return Movement

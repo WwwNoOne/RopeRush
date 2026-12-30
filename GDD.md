@@ -1,7 +1,7 @@
 # VAIVEN — Game Design Document (GDD)
 
 **Versión:** 0.1 · Preproducción  
-**Fecha:** 29 de diciembre de 2026  
+**Fecha:** 30 de diciembre de 2026\
 **Plataforma:** Roblox  
 **Género:** Acción arcade multijugador, movilidad con gancho y destrucción de escenarios  
 **Modo de lanzamiento:** Rey de la colina
@@ -82,7 +82,7 @@ Los paquetes deben beneficiar al jugador que se arriesga a buscarlos, pero no ha
 - Cámara en tercera persona, inicialmente nativa.
 - Compatibilidad con teclado y ratón, pantalla táctil y, cuando sea viable, mando.
 
-No introducir sistemas avanzados de parkour, carreras por paredes ni animaciones complejas en el MVP.
+Los controles deben ser fáciles de aprender. El dominio del movimiento viene de combinar el gancho con el salto, las paredes y los bordes. La carrera lateral por paredes queda fuera del MVP.
 
 ### 4.2 Gancho
 
@@ -96,16 +96,34 @@ Comportamiento propuesto para el prototipo:
 - Puede soltar el gancho voluntariamente para continuar con su velocidad.
 - Si una superficie destruible desaparece, el gancho se libera de forma segura.
 - Las estructuras permanentes proporcionan anclajes incluso al final de la ronda.
+- Mantener el salto con el gancho puesto recoge el cable: el jugador sube hasta el ancla, se agarra a su pared o queda colgado del techo.
 
 Reglas todavía por definir mediante pruebas: alcance máximo, tiempo de lanzamiento, aceleración, control aéreo, longitud de la cuerda, reducción de longitud y posibles límites de frecuencia. Disponibilidad ilimitada no significa ausencia de límites técnicos ni de validación del servidor.
 
 **Criterio de éxito:** desplazarse por un escenario de pruebas utilizando únicamente el gancho debe ser entretenido, intuitivo y suficientemente preciso antes de desarrollar los demás sistemas.
+
+### 4.3 Paredes y bordes
+
+- En el aire, avanzar hacia una pared sólida permite agarrarse. El gancho tiene prioridad. Un roce lateral durante el balanceo no activa el agarre.
+- Mantener la dirección hacia la pared permite trepar sin límite de tiempo, y la dirección lateral desplaza por la cara. Soltar la dirección mantiene el agarre y pausa la subida. Retroceder suelta la pared.
+- Pulsar salto avanzando hacia la pared lanza al personaje hacia arriba sin soltarse. Sin avanzar, lo impulsa hacia afuera y arriba, también si solo está junto a la pared. Puede encadenar otra pared o usar el gancho inmediatamente. El impulso vertical se adapta a la altura del techo.
+- Al alcanzar un borde con intención de avanzar, el personaje sube y continúa la carrera si hay apoyo y espacio para el cuerpo. Si desaparece el apoyo, cae.
+- Se puede preparar y disparar el arma en todo el recorrido. La pared y el gancho tienen prioridad sobre la caída lenta.
+- El joystick y el salto táctil nativo tienen las mismas funciones. No se añaden botones ni barra de energía.
+
+Valores de prototipo en `Config/Movement.luau`. La escalada va a 22 studs/s y superar un borde tarda 0,22 s. La cara que se suelta queda bloqueada 0,3 s.
 
 ## 5. Combate y armamento
 
 El combate será arcade y estilizado, sin realismo innecesario. Se buscará que el armamento complemente el movimiento y la disputa territorial.
 
 ### 5.1 Armamento inicial
+
+**Decisión de diseño.** El uso del arma activa un zoom suave hacia el objetivo y muestra la trayectoria prevista. Cada tipo de arma define su acercamiento y su trayectoria. Se usa un único control de disparo.
+
+**Prototipo en pruebas.** Con Pulse, mantener el botón muestra la guía y soltar dispara. Un toque permite un tiro rápido. La guía termina en el primer obstáculo. La cámara se acerca más cuando la mira encuentra un enemigo o una diana. El jugador conserva el control de la dirección.
+
+En el aire, la pulsación abre una ventana de 0,8 s al 15 % de gravedad y conserva el impulso horizontal. Disparar, aterrizar, engancharse o agarrarse a una pared termina esa ventana. El enfriamiento dura 2 s desde el cierre. Mantener el botón después permite seguir preparando el tiro con gravedad normal.
 
 Propuesta para la primera versión:
 
@@ -262,7 +280,7 @@ Separar responsabilidades para facilitar pruebas y futuras extensiones:
 
 ### 10.2 Estrategia de optimización
 
-Comenzar con **destrucción por bloques o secciones ancladas predefinidas**. No construir un motor voxel universal como requisito del lanzamiento.
+Usar **corte recto sobre secciones ancladas grandes**, una por pared, con cortes en una cuadrícula de 2 studs. No construir un motor voxel universal como requisito del lanzamiento.
 
 Si las pruebas demuestran que hace falta una destrucción más fina, evaluar por separado:
 
@@ -290,13 +308,14 @@ El MVP es una versión jugable de principio a fin, no una versión completa de t
 ### Fase 1 — Laboratorio de movimiento
 
 - [x] Crear un pequeño mapa de pruebas con estructuras permanentes.
-- [ ] Implementar el gancho ilimitado, balanceo y liberación.
-- [ ] Comprobar controles de escritorio y táctiles.
+- [x] Implementar el gancho ilimitado, balanceo y liberación.
+- [x] Integrar agarre, escalada, salto de pared y ascenso de bordes.
+- [x] Comprobar controles de escritorio y táctiles en Studio.
 - [ ] Ajustar la sensación de movimiento antes de añadir contenido.
 
 ### Fase 2 — Destrucción y combate
 
-- [ ] Implementar bloques destruibles y estructuras permanentes.
+- [x] Implementar secciones destruibles y estructuras permanentes.
 - [ ] Implementar armamento básico y uno o dos efectos especiales.
 - [ ] Mostrar fragmentos temporales y limpiar correctamente los efectos.
 - [ ] Probar el gancho cuando desaparece la superficie de anclaje.
@@ -346,12 +365,16 @@ El MVP es una versión jugable de principio a fin, no una versión completa de t
 | Reglas específicas de la colina | Prototipo por validar: equipos, zona, puntuación y empate. |
 | Configuración inicial de armas | Por validar; paquetes durante la partida confirmados. |
 | Sensación del gancho | Ajustar mediante prototipos, no fijar valores por adelantado. |
-| Tipo y granularidad de destrucción | Comenzar por secciones y decidir después de medir. |
+| Tipo y granularidad de destrucción | Decidido tras medir: corte recto sobre piezas grandes, en pasos de 2 studs. |
 | Progresión, tienda y monetización | Pendiente; no bloquear el MVP por estas decisiones. |
 | Número máximo de jugadores | Por determinar según rendimiento y diversión. |
 
 ### Cambios
 
+- **30/12/2026.** Destrucción por corte recto sobre piezas grandes. Solo se rompe lo marcado como destruible y lo que pierde el apoyo sigue flotando. El arsenal toma como referencia las mecánicas de Annelids y empieza por el lanzamisiles.
+- **30/12/2026.** Escalada libre, impulsos en pared y recogida de cable para llegar a lugares altos.
+- **30/12/2026.** Se incorpora el movimiento contextual en paredes y bordes con los controles existentes.
+- **30/12/2026.** El disparo integra el zoom por arma y la guía de trayectoria. Se elimina el control separado de apuntado.
 - **29/12/2026:** Server Authority adoptado para el movimiento y el gancho.
 - **29/12/2026:** Rojo adoptado para sincronizar el repositorio con Studio.
 - **v0.1 — 29/12/2026:** visión inicial, decisiones confirmadas, modo Rey de la colina, alcance del MVP y estrategia técnica preliminar.

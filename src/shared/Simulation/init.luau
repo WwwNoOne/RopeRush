@@ -8,6 +8,7 @@ local CONTEXT_NAME = "GameplayContext"
 local GROUPS: { any } = {
 	require(script.Combat),
 	require(script.PlayerMovement),
+	require(script.Rockets), -- Tras el movimiento: el empuje de una explosión tiene la última palabra.
 	require(script.FlightAnimation),
 }
 
@@ -98,6 +99,42 @@ function module.Simulate(deltaTime: number)
 end
 
 ----------------------------------------------------------------------
+-- El motor corta el paso con un error si una instancia supera 1024 bytes de atributos.
+-- Avisa antes en Studio. Coste medido: nombre + 6 + valor.
+----------------------------------------------------------------------
+local ATTRIBUTE_WARNING = 850
+local VALUE_BYTES = { boolean = 1, number = 8, Vector3 = 12, CFrame = 48 }
+
+local function attributeBytes(instance: Instance): number
+	local total = 0
+	for name, value in instance:GetAttributes() do
+		local size = type(value) == "string" and 4 + #value or VALUE_BYTES[typeof(value)] or 16
+		total += #name + 6 + size
+	end
+	return total
+end
+
+local function watchAttributes()
+	local warned = {}
+	while task.wait(0.5) do
+		for _, player in Players:GetPlayers() do
+			local character = player.Character
+			if not character then
+				continue
+			end
+			for _, name in { "", "HumanoidRootPart", "Humanoid" } do
+				local item = name == "" and character or character:FindFirstChild(name)
+				local bytes = item and attributeBytes(item) or 0
+				if bytes > ATTRIBUTE_WARNING and not warned[item.ClassName] then
+					warned[item.ClassName] = true
+					warn(`{item:GetFullName()} usa {bytes} de 1024 bytes de atributos`)
+				end
+			end
+		end
+	end
+end
+
+----------------------------------------------------------------------
 -- Start: runs once on each side. NOT part of the simulation, so it has no restrictions.
 ----------------------------------------------------------------------
 function module.Start()
@@ -106,6 +143,9 @@ function module.Start()
 		if group.Start then
 			group.Start()
 		end
+	end
+	if RunService:IsStudio() and RunService:IsServer() then
+		task.spawn(watchAttributes)
 	end
 	if RunService:IsServer() then
 		Players.PlayerAdded:Connect(ensureInputContext)

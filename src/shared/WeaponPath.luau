@@ -1,0 +1,73 @@
+local Players = game:GetService("Players")
+local WeaponPath = {}
+
+-- La guía y el servidor recorren los mismos segmentos hasta el primer obstáculo.
+-- Solo la vista previa necesita guardar los puntos intermedios.
+function WeaponPath.cast(origin, direction, weapon, params, points)
+	local remaining = weapon.Range
+	if weapon.GravityScale == 0 then
+		local ray = direction * remaining
+		local hit = workspace:Raycast(origin, ray, params)
+		local endpoint = hit and hit.Position or origin + ray
+		if points then
+			table.insert(points, endpoint)
+		end
+		return hit, endpoint
+	end
+
+	-- Para lanzamientos con caída, integrar la parábola en pasos cortos.
+	local velocity = direction * weapon.Speed
+	local gravity = Vector3.new(0, -workspace.Gravity * weapon.GravityScale, 0)
+	local position = origin
+	local dt = 1 / 30
+	for _ = 1, 180 do
+		local segment = velocity * dt + gravity * (dt * dt / 2)
+		if segment.Magnitude > remaining then
+			segment = segment.Unit * remaining
+		end
+		local hit = workspace:Raycast(position, segment, params)
+		position = hit and hit.Position or position + segment
+		if points then
+			table.insert(points, position)
+		end
+		remaining -= segment.Magnitude
+		if hit or remaining <= 0.001 then
+			return hit, position
+		end
+		velocity += gravity * dt
+	end
+	return nil, position
+end
+
+-- Decide si el arma de un jugador afecta a otro. Sin dueño conocido afecta a todos.
+function WeaponPath.hostile(player, target, weapon)
+	return not player
+		or weapon.FriendlyFire
+		or player.Neutral
+		or target.Neutral
+		or player.Team ~= target.Team
+end
+
+-- Un accesorio también puede ser el primer contacto con un personaje.
+function WeaponPath.enemy(player, part, weapon)
+	local current = part.Parent
+	while current and current ~= workspace do
+		if current:IsA("Model") then
+			local humanoid = current:FindFirstChildOfClass("Humanoid")
+			if humanoid then
+				if humanoid.Health <= 0 or current == player.Character then
+					return nil
+				end
+				local target = Players:GetPlayerFromCharacter(current)
+				if target and not WeaponPath.hostile(player, target, weapon) then
+					return nil
+				end
+				return humanoid
+			end
+		end
+		current = current.Parent
+	end
+	return nil
+end
+
+return WeaponPath

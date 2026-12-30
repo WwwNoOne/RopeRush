@@ -16,6 +16,113 @@ Historial del proyecto, con lo más reciente arriba. No se reescriben entradas a
 
 ---
 
+## 30/12/2026 — Lanzamisiles y destrucción por corte recto (Claude Code)
+
+**Implementado:**
+- `Simulation/Rockets.luau`: vuelo, impacto y empuje dentro de la simulación, predichos por el cliente. Soltar disparo lanza el misil (`Combat.luau`). `Rocket` es el arma equipada y `Pulse` sigue en la configuración.
+- `Weapons/ExplosionService.luau`: daño por distancia, empuje de cajas sueltas y aviso del efecto visual, solo en el servidor.
+- `Destruction/Destruction.luau`: corte con `SubtractAsync` de las piezas `Destructible`, cola por pieza, límite de detalle y `reset()` para el inicio de ronda. En Studio se puede llamar con el evento `ServerStorage.ResetMap`.
+- `Effects/Explosion.luau`: destello, humo, sonido, temblor y escombros locales. Los escombros no usan la física, para no provocar correcciones en el jugador.
+- `build-greybox.luau`: una pieza por pared. De unas 300 piezas destruibles a 70.
+- Valores en `Config/Combat.luau` y `Config/Destruction.luau`.
+
+**Decisiones del usuario:** pasar al proyecto el corte recto con el lanzamisiles, con todo indestructible salvo lo marcado y dejando flotar lo que pierde apoyo. Los valores de daño, empuje, velocidad y recarga son de Claude Code, por validar.
+
+**Errores y soluciones:**
+- El jugador se quedaba clavado bajo un cráter → el impacto cae justo en la superficie y un redondeo elegía la celda de fuera, con 2 studs de fondo en lugar de 4 → el punto entra medio stud en la pared.
+- Un misil atravesó un techo → un rayo que termina justo en una superficie no la detecta y el siguiente empieza dentro → cada tramo pisa 0,2 studs del anterior.
+- El destello quemaba la imagen con la luz del greybox → menos brillo y tamaño.
+
+**Probado** en Studio con un jugador, teclado y ratón:
+- Disparo real: el cliente ve la explosión unos 130 ms antes del aviso del servidor y no se duplica.
+- 100 de 100 misiles explotan en la superficie. Una pieza permanente queda intacta.
+- Daño a maniquíes: 70 en impacto directo, 45 a 6 studs y 0 a 15. Salto con misil al suelo: 19 studs.
+- Escalar hasta un cráter, entrar y seguir trepando. El gancho aguanta un corte a 24 studs en la misma pieza y se suelta si se corta su ancla.
+- 120 misiles a 10 por segundo: paso del servidor de 19,3 ms como máximo, 250 triángulos en la pieza más cargada. `reset()` deja el mapa idéntico.
+- StyLua, Selene y Rojo.
+
+**Pendiente:** varios jugadores, latencia, táctil y mando. Fuego amigo y empuje entre equipos sin probar. Un escalón de 2 studs de fondo sigue siendo demasiado estrecho para subirse. Faltan sonido de disparo y reacción de las dianas. El modelo del arma es provisional.
+
+## 30/12/2026 — Elección del método de destrucción (Claude Code)
+
+**Implementado:** banco de pruebas desechable en otro lugar de Roblox (place `112205797357169`), con misil, efectos locales, medición y varios métodos. Nada de esto está todavía en el repositorio.
+
+**Decisiones del usuario:**
+- Usar las armas de Annelids como referencia para el arsenal. La primera es el lanzamisiles, para probar la destrucción.
+- Método 5 del banco, "Recta": corte real con `GeometryService:SubtractAsync` y un cortador escalonado alineado con cada pared.
+- Todo es indestructible salvo lo etiquetado `Destructible`. Lo que se queda sin apoyo sigue flotando.
+- El movimiento nuevo le parece mucho mejor que el anterior.
+
+**Medido** con 60 explosiones a 10 por segundo, un cliente en Studio. "Espera" es el tiempo hasta que aparece el hueco:
+
+| Método | Espera p95 | Observaciones |
+| --- | --- | --- |
+| Bloques enteros | < 1 ms | Tosco |
+| Cráteres por celdas de 2 studs | 1 ms | 150-285 piezas |
+| Corte con esfera sobre ladrillos | 533 ms | Agujero demasiado perfecto |
+| Rotura, cortador girado y piezas grandes | 118 ms | 1454 triángulos, 69 KB/s |
+| **Recta, cortador en cuadrícula de 2 studs y piezas grandes** | **51 ms** | 296 triángulos, 17 KB/s |
+
+La fractura con `FragmentAsync` tardó entre 0,4 y 1,1 s por disparo y se descartó.
+
+**Errores y soluciones:**
+- Los cortes tardaban hasta 0,6 s en ráfaga y poner una cola por pieza no lo mejoró → con `PreciseConvexDecomposition` el motor resuelve más o menos un corte por fotograma, sea cual sea el tamaño de la pieza → usar una pieza por pared en lugar de muchos ladrillos.
+- Las primeras medidas salieron mezcladas → una tanda que superó el tiempo de espera seguía corriendo → repetir cada tanda aislada tras reiniciar Play.
+
+**Probado:** huecos por los que pasa una caja de 4x5x2 studs en pared y techo de 3 studs (con Rotura), columnas permanentes intactas tras un impacto directo, y cliente a 60 FPS con 80 explosiones en unos 6 s (con Rotura).
+
+**Pendiente:** pasarlo al proyecto con el lanzamisiles, rehacer las zonas `Destructible` del greybox con piezas grandes, limitar los triángulos por pieza y probar trepar y engancharse en bordes cortados, varios jugadores y móvil.
+
+## 30/12/2026 — Origen del aviso del asset 203785492 (Claude Code)
+
+**Errores y soluciones:** la consola mostraba `Asset type does not match requested type` → el plugin de Rojo precarga juntos sus iconos y el sonido de sus notificaciones ("Pop Close Sound"), y Studio pide ese sonido como imagen → no requiere cambios en el proyecto.
+
+**Probado:** el ID no está en el repositorio ni en el place. De los plugins instalados, solo aparece en `Rojo.rbxm` (`Plugin.Assets`, usado por `Plugin.preloadAssets`). El registro de Studio muestra que se pide en formato de imagen y que también sale al abrir Studio, sin iniciar partida.
+
+## 30/12/2026 — Límite de atributos y movimiento más libre (Claude Code)
+
+**Implementado:**
+- El estado de la simulación se reparte en tres instancias predichas: movimiento en `HumanoidRootPart`, pared y pose en `Humanoid`, arma en el modelo del personaje. `Simulation/init.luau` avisa en Studio si una pasa de 850 bytes.
+- Paredes (`WallGrip.luau`): escalada sin límite de tiempo, desplazamiento lateral, salto hacia arriba sin soltarse, impulso hacia afuera según la dirección, impulso sin agarre previo y 0,25 s de margen tras soltarse. La velocidad de llegada continúa como subida.
+- Gancho (`PlayerMovement.luau`): mantener Espacio recoge el cable. Cerca del ancla el jugador se agarra a esa pared; bajo un techo queda colgado. Tope vertical al soltar de 70 a 95 studs/s.
+- Mira (`Aim.luau`): si el rayo central no encuentra anclaje, busca superficies a 2° y 4,5°.
+- En táctil, el botón Planear se llama Subir mientras hay gancho.
+
+**Decisiones del usuario:** poder moverse con libertad por el mapa trepando paredes, impulsándose en ellas y llegando a lugares altos con el gancho. Los valores y la tecla para recoger cable son decisiones de Claude Code por validar.
+
+**Errores y soluciones:**
+- La simulación se cortaba con `Attribute total payload exceeds 1024 bytes` → la raíz acumulaba movimiento, pared, arma, animación y unos 400 bytes del script `Animate` de Roblox → se repartió el estado. Coste medido por atributo: nombre + 6 + valor (número 8, Vector3 12, CFrame 48).
+- Al recoger cable, el jugador rebotaba en la pared y no se agarraba → el filtro de retroceso lo rechazaba → no se aplica en la pared del ancla.
+- Bajo un techo llegaba a 74 studs/s, chocaba y se soltaba → se frena al acercarse.
+
+**Probado:** en Studio con un jugador y teclado: pared de 22 studs, torre de 100 (escalada, salto, lateral, impulso, gancho hasta la cima), balanceo entre anclajes, colgarse del techo, soltarse al eliminar el techo o la pared, disparo desde la pared y ayuda de la mira en un borde. Máximos medidos: raíz 608 bytes, Humanoid 384, modelo 195. Pasan StyLua, Selene y Rojo.
+
+**Pendiente:** táctil, mando, varios jugadores y latencia con estos cambios. No se pueden doblar esquinas trepando. Sigue el aviso del asset `203785492`.
+
+## 30/12/2026 — Movimiento contextual en paredes y bordes (Codex)
+
+**Implementado.** `PlayerMovement` da prioridad a la cuerda. `WallGrip` interpreta dirección y salto, gestiona el tiempo de escalada y conserva parte del impulso lateral al saltar. `WallSurface` comprueba la cara, la mano, el techo y el espacio de llegada. `FlightPoses` y `FlightAnimation` combinan las poses R15 con el brazo del arma. Los ajustes están en `Config/Movement.luau`.
+
+**Decisiones del usuario.** Usar los controles existentes para agarrarse, soltarse al retroceder, trepar, encadenar saltos y superar bordes. Conservar el gancho y el combate. Sin botones extra ni barra de energía. Son decisiones del prototipo los 19 studs/s durante 0,68 s, la pausa al soltar la dirección, el borde en 0,22 s y restringir los 5 s de espera a la última cara abandonada.
+
+**Errores y soluciones.** El agarre anterior dependía de la mirada y la espera global impedía encadenar paredes. Ahora se usan dirección, normal y plano de salida. En la casa del sur, el impulso golpeaba el techo y cortaba el salto. Se limita la altura del arco con un barrido del cuerpo. Se repitió el salto de ida y vuelta sin tocar suelo. Una sesión de Studio perdió la entrada virtual al cambiar el foco al servidor. Se reinició Play y se repitieron las pruebas.
+
+**Probado.** En Studio, paredes de 12, 17 y 22 studs sin gancho, salida a 26 studs/s, roce de lado, límite de escalada en la torre, pausa, caída al retroceder, saltos encadenados en pilares y casa, gancho con clic derecho y transición de agarre a gancho y disparo aéreo. Pulse se pudo preparar durante la escalada y mantener al superar el borde. En iPhone 13 simulado, ascenso de 22 studs y salto desde el agarre con controles nativos. Se restauró la configuración de Studio. Las consultas de apoyo en la torre dejaron de detectar suelo y pared al excluir los bloques `Destructible` del filtro. Pasaron StyLua, Selene y Rojo.
+
+**Pendiente.** Probar con destrucción real durante la maniobra, varios jugadores, latencia y dispositivos físicos. Sigue el aviso previo del asset `203785492`.
+
+## 30/12/2026 — Disparo, zoom y trayectoria (Codex)
+
+**Implementado.** Pulse muestra una guía al mantener Disparar y tira al soltar. Un toque permite disparar rápido. `Simulation/Combat.luau` gestiona pulsación, ventana aérea y cadencia. `WeaponPath.luau` comparte el cálculo entre la vista previa y `WeaponService.luau`. El servidor determina el impacto y el daño. `Effects/Weapon.luau` dibuja la guía y `Effects/Flight.luau` combina el zoom con la cámara de vuelo. Se actualizaron la entrada táctil, la pose del brazo y `Config/Combat.luau`.
+
+**Decisiones del usuario.** Retirar el botón de apuntar, acercar la cámara al enemigo según el arma y dibujar la trayectoria prevista. Annelids sirve de referencia por la variedad del armamento. Mantener para preparar, soltar para disparar y los ajustes de 6° y 9° son decisiones del prototipo.
+
+**Errores y soluciones.** Rojo estaba desconectado. Se inició el servidor, se verificaron las 237 piezas de la arena frente al archivo local y se conectó VAIVEN. El punto de impacto era difícil de ver en móvil. Se sustituyó por un anillo de tamaño constante y se reforzó el trazo.
+
+**Probado.** En Studio, tiro rápido, disparo al soltar, cancelación con Alt, Q libre, zoom de 70° a 61° en diana y recuperación, diana de 25 studs, 25 de daño al dummy R15 y secuencia de gancho, suelta, tiro aéreo y nuevo gancho. En iPhone 13 simulado, disparo con un dedo y giro con otro, zoom sobre diana y fin de la ventana aérea al mantener pulsado. Se comprobó el cálculo de un arco de prueba contra el suelo. Pasaron StyLua, Selene y la compilación de Rojo.
+
+**Pendiente.** Mando físico, prueba entre jugadores con latencia y armas con tiempo de vuelo. Solo Pulse está equipada. Persiste el aviso anterior del asset `203785492`.
+
 ## 29/12/2026 — Documentos de trabajo (Claude Code)
 
 **Implementado:** `AGENTS.md` con las reglas comunes, `CLAUDE.md` que las importa, `MEMORY.md` con el contexto vigente y esta bitácora.

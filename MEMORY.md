@@ -2,7 +2,7 @@
 
 Contexto vigente para retomar el trabajo. El historial está en `BITACORA.md`.
 
-**Última actualización:** 29/12/2026
+**Última actualización:** 30/12/2026
 
 ## Dónde estamos
 
@@ -10,24 +10,31 @@ Fase 1 del GDD (movimiento) con base jugable, y fase 2 (destrucción y combate) 
 
 | Sistema | Estado | Dónde |
 | --- | --- | --- |
-| Gancho, planeo y agarre a pared | Implementado por Codex. Gancho probado en el greybox; pared y circuito completo, sin probar ahí | `src/shared/Simulation/PlayerMovement.luau`, `WallGrip.luau`, `src/shared/Grapple` |
+| Gancho, planeo y paredes | Escalada libre, impulsos, bordes y recogida de cable probados en Studio con teclado. Falta validar la sensación con el usuario, táctil y mando | `src/shared/Simulation/PlayerMovement.luau`, `WallGrip.luau`, `WallSurface.luau`, `src/shared/Config/Movement.luau`, `src/shared/Grapple` |
 | Animación de vuelo | Implementada por Codex | `src/shared/Simulation/FlightAnimation.luau`, `src/shared/FlightPoses.luau` |
-| Armas | Implementado por Codex: arma `Pulse` y apuntado aéreo. Pasa lint y build; Claude no lo ha probado en Studio | `src/shared/Simulation/Combat.luau`, `src/shared/Config/Combat.luau`, `src/server/Weapons/WeaponService.luau`, `src/client/Effects/Weapon.luau` |
+| Armas | Lanzamisiles (`Rocket`) equipado, con zoom y guía. Probado en Studio con un jugador en PC. `Pulse` queda en la configuración | `src/shared/Simulation/Combat.luau`, `Rockets.luau`, `src/shared/Config/Combat.luau`, `src/shared/WeaponPath.luau`, `src/server/Weapons`, `src/client/Effects/Weapon.luau`, `Explosion.luau` |
 | Mapa de pruebas | Listo | `scripts/build-greybox.luau` → `maps/Greybox.rbxm` → `Workspace.Greybox` |
 | Subida de assets | Script listo y clave con permiso `asset` de lectura y escritura. Ninguna subida real hecha | `scripts/upload-asset.sh` |
-| Destrucción, paquetes, colina, rondas | Sin empezar. El mapa ya tiene las piezas etiquetadas | — |
+| Destrucción | Corte recto y reinicio del mapa, probados en Studio con un jugador | `src/server/Destruction/Destruction.luau`, `src/shared/Config/Destruction.luau` |
+| Paquetes, colina, rondas | Sin empezar | — |
 
 ## Controles actuales
 
 | Acción | Teclado y ratón | Mando |
 | --- | --- | --- |
 | Gancho (mantener) | E o clic derecho | R2 |
-| Planear | Espacio | A |
-| Apuntar en el aire | Q | L2 |
-| Disparar | Clic izquierdo | R1 |
+| Recoger cable y subir al ancla | Mantener Espacio con el gancho | Mantener A con el gancho |
+| Impulsarse desde una pared (con o sin agarre) | Espacio sin avanzar hacia ella | A |
+| Saltar hacia arriba por la pared | Avanzar + Espacio | Stick + A |
+| Moverse de lado por la pared | A / D | Stick lateral |
+| Planear | Mantener Espacio en vuelo | Mantener A en vuelo |
+| Agarrarse, trepar y superar un borde | Moverse hacia la pared | Stick hacia la pared |
+| Pausar la escalada o soltarse | Dejar de avanzar o retroceder | Centrar el stick o alejarlo de la pared |
+| Preparar el tiro y soltar para disparar | Clic izquierdo | R1 |
 | Liberar el cursor | Alt | — |
 
-En táctil hay botones en pantalla.
+En táctil se mantiene **Disparar** y se suelta para tirar. Un toque dispara rápido. Q y L2 quedan libres.
+El joystick táctil controla el agarre y la escalada. Usar el salto nativo para impulsarse desde la pared. Mantener el mismo salto de salida no activa el planeo.
 
 ## Datos útiles
 
@@ -36,28 +43,37 @@ En táctil hay botones en pantalla.
 - Git: el trabajo está en la rama local `desarrollo`, sin subir a GitHub.
 - Rojo: `localhost:34872`. Si cambias `default.project.json`, reinicia `rojo serve`.
 - Alcance del gancho: 195 studs. Carrera: 26 studs/s. Un salto normal cubre unos 14 studs.
+- Escalada sin límite a 22 studs/s, lateral a 18, salto vertical a 58. Borde en 0,22 s. La cara soltada se bloquea 0,3 s. Recogida de cable a 82 studs/s.
+- **Atributos:** máximo 1024 bytes por instancia (nombre + 6 + valor); al pasarse, el motor corta el paso de simulación. Movimiento en la raíz, pared y pose en `Humanoid`, arma en el modelo del personaje. No añadir estado nuevo a la raíz sin medir: Roblox ya usa unos 400 bytes.
+- `Rocket`: 150 studs/s, alcance 400, recarga 1,2 s, radio 11, 70 de daño en el centro, 30 % a uno mismo, empuje 92. El cráter mide 14 studs.
+- Destrucción: el motor resuelve más o menos un corte por fotograma. Usar piezas destruibles grandes, una por pared. En Studio, `ServerStorage.ResetMap:Fire()` reconstruye el mapa.
 - `Pulse`: 25 de daño, alcance 350, un disparo cada 0,24 s, sin fuego amigo.
+- Pulse usa una guía recta. El zoom reduce el campo visual 6° y llega a 9° sobre enemigos o dianas `WeaponTarget`. El cálculo compartido admite arcos con `GravityScale` y `Speed`. La resolución sigue siendo instantánea.
+- Pulsar disparo en vuelo activa la ventana aérea de 0,8 s al 15 % de gravedad. Enfriamiento de 2 s desde que termina.
 - Etiquetas del mapa: `Permanent`, `Destructible`, `SwingTarget`, `PickupSpawn`, `HillZone`, `TeamSpawn`, `WeaponTarget`. Atributo `NoGrapple`.
+- El aviso de consola del asset `203785492` viene del plugin de Rojo, no del juego. Se puede ignorar.
 - `assets/images/VAIVÉN_ Arena de ganchos.png` es la referencia visual y de HUD.
 
 ## Decisiones vigentes del usuario
 
 - El código se sincroniza con Rojo.
 - Server Authority para el movimiento y el gancho.
+- Las paredes y bordes usan la dirección y el salto existentes. El gancho sigue siendo el desplazamiento principal.
+- Destrucción por corte recto: `SubtractAsync` en el servidor con un cortador escalonado, encajado en una cuadrícula de 2 studs alineada con cada pared. Solo se rompe lo etiquetado `Destructible`; lo que se queda sin apoyo sigue flotando.
+- Arsenal con las armas de Annelids como referencia de mecánicas. La primera es el lanzamisiles.
 - Las pruebas de física, armas y mecánicas iniciales se hacen en un mapa greybox.
+- El arma controla el zoom y la guía de trayectoria sin botón de apuntado independiente.
 - Codex y Claude Code trabajan sobre el mismo repositorio, con bitácora y memoria compartidas.
 
 ## Por decidir
 
-- **Tipo de arma básica:** `Pulse` impacta al instante, pero el GDD propone un lanzador de proyectiles.
-- **Tecla Q:** la imagen de referencia la usa para el gancho; ahora apunta el arma.
+- **Papel de `Pulse`:** el lanzamisiles es ahora el arma equipada. Falta decidir si el disparo instantáneo sigue en el juego.
 
 ## Pendiente
 
-1. Probar las armas en la zona este del greybox.
-2. Hacer que los disparos afecten a los bloques `Destructible`. Hoy solo dañan a personajes con Humanoid, así que tampoco las dianas `WeaponTarget` reaccionan.
-3. Comprobar que el gancho se suelta al desaparecer su anclaje (techo destruible, zona sur).
-4. Recorrer el circuito de balanceo y las paredes de 12, 17 y 22 studs. La de 22 quizá no se pueda subir.
-5. Averiguar el origen del aviso de consola sobre el asset `203785492`.
+1. Validar movimiento y puntería en multijugador con latencia, en táctil y en mando físico.
+2. Hacer que las dianas `WeaponTarget` reaccionen y añadir sonido de disparo. El modelo del lanzamisiles es provisional.
+3. Recorrer el circuito completo de balanceo.
+4. Decidir si se pueden doblar esquinas trepando; ahora el jugador se detiene en el canto.
 
-**Siguiente paso propuesto:** probar las armas y empezar la destrucción por bloques.
+**Siguiente paso propuesto:** que el usuario valide el lanzamisiles, probar con dos jugadores y elegir la segunda arma.

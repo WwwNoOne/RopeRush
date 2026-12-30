@@ -1,5 +1,7 @@
 local RunService = game:GetService("RunService")
 local Players = game:GetService("Players")
+local Config = require(game.ReplicatedStorage.Shared.Config.Combat)
+local weaponZoom = 0
 local aqua = Color3.fromRGB(57, 242, 233)
 local white = Color3.fromRGB(226, 255, 252)
 
@@ -159,11 +161,14 @@ local function setup(player, character)
 		if not lastFov or math.abs(camera.FieldOfView - lastFov) > 0.01 then
 			baseFov = camera.FieldOfView
 		end
-		if rush == 0 and math.abs(camera.FieldOfView - baseFov) < 0.05 then
+		if rush == 0 and weaponZoom == 0 and math.abs(camera.FieldOfView - baseFov) < 0.05 then
 			resetCamera()
 			return
 		end
-		camera.FieldOfView += (baseFov + 14 * rush - camera.FieldOfView) * alpha
+		-- Un solo ajuste de cámara combina velocidad y zoom, sin acumularlos entre tiros.
+		local targetFov = math.max(1, baseFov + 14 * rush - weaponZoom)
+		local blend = weaponZoom > 0 and 1 - math.exp(-dt * Config.Feedback.ZoomResponse) or alpha
+		camera.FieldOfView += (targetFov - camera.FieldOfView) * blend
 		lastFov = camera.FieldOfView
 	end)
 	character.AncestryChanged:Connect(function()
@@ -188,5 +193,8 @@ return function()
 	Players.PlayerAdded:Connect(watch)
 	for _, player in Players:GetPlayers() do
 		watch(player)
+	end
+	return function(degrees)
+		weaponZoom = degrees
 	end
 end

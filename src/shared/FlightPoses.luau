@@ -195,7 +195,37 @@ local push = pose(
 	28
 )
 
+-- Alterna rodillas y hombros. Al preparar un disparo la derecha queda libre.
+local stepUp = pose(
+	rotate(-12, 13, 5),
+	rotate(5, 8, -4),
+	rotate(15, -13),
+	rotate(137, 0, 14),
+	rotate(44, 0, -24),
+	17,
+	77,
+	rotate(110, 0, 22),
+	rotate(24, 0, -16),
+	107,
+	43
+)
+local over = pose(
+	CFrame.new(0, -0.52, 0) * rotate(-38, -9, -6),
+	rotate(-12),
+	rotate(32),
+	rotate(50, 0, 24),
+	rotate(25, 0, -26),
+	45,
+	25,
+	rotate(56, 0, 17),
+	rotate(116, 0, -21),
+	99,
+	121
+)
+
 local clips = {
+	WallClimb = { { 0, grip }, { 0.21, stepUp }, { 0.42, grip } },
+	Mantle = { { 0, grip }, { 0.53, over }, { 1, brace } },
 	WallGrip = { { 0, brace }, { 0.14, grip } },
 	WallKick = { { 0, grip }, { 0.13, push }, { 0.42, soar } },
 	Cast = { { 0, windup }, { 0.095, cast }, { 0.23, hang } },

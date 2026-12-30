@@ -4,7 +4,8 @@ local Input = game:GetService("UserInputService")
 local GuiService = game:GetService("GuiService")
 local Shared = game.ReplicatedStorage:WaitForChild("Shared")
 require(Shared:WaitForChild("Simulation")).Start()
-require(script.Effects.Flight)()
+local setWeaponZoom = require(script.Effects.Flight)()
+require(script.Effects.Explosion)()
 local aim = require(script.Input.Aim)
 local Targeting = require(Shared.Grapple.Targeting)
 
@@ -94,7 +95,6 @@ local function button(action, label, right, bottom, size)
 end
 local hook = button(context:WaitForChild("RushHook"), "Gancho", 93, 195, 76)
 local float = button(context:WaitForChild("RushFloat"), "Planear", 171, 146, 66)
-local aimWeapon = button(context:WaitForChild("WeaponAim"), "Apuntar", 247, 147, 66)
 local fireWeapon = button(context:WaitForChild("WeaponFire"), "Disparar", 178, 224, 74)
 local updateWeapon = require(script.Effects.Weapon)(gui, crosshair, context)
 local character, params
@@ -117,7 +117,6 @@ RunService:BindToRenderStep("RushAim", Enum.RenderPriority.Camera.Value + 1, fun
 	local touch = Input.PreferredInput == Enum.PreferredInput.Touch
 	hook.Visible = touch
 	float.Visible = touch
-	aimWeapon.Visible = touch
 	fireWeapon.Visible = touch
 	local camera = workspace.CurrentCamera
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
@@ -135,6 +134,7 @@ RunService:BindToRenderStep("RushAim", Enum.RenderPriority.Camera.Value + 1, fun
 	setMouseLook(mouse and playing == true and not unlocked, unlocked)
 	if not playing or unlocked then
 		updateWeapon(nil, nil)
+		setWeaponZoom(0)
 		marker.Visible = false
 		binding:Fire(Vector3.zero)
 		return
@@ -145,11 +145,12 @@ RunService:BindToRenderStep("RushAim", Enum.RenderPriority.Camera.Value + 1, fun
 	end
 	local screen = camera.ViewportSize
 	local anchor = root:GetAttribute("RushAnchor")
+	float.Text = anchor and "Subir" or "Planear"
 	local point = anchor or aim(camera, screen / 2, root, params)
 	binding:Fire(point or Vector3.zero)
-	updateWeapon(camera, root, point and mint)
-	marker.Visible = point ~= nil
-	if point then
+	setWeaponZoom(updateWeapon(camera, root, point and mint))
+	marker.Visible = point ~= nil and not root.Parent:GetAttribute("WeaponPrepared")
+	if marker.Visible then
 		local pos = camera:WorldToViewportPoint(point)
 		local offset = Vector2.new(pos.X, pos.Y) - screen / 2
 		marker.Visible = pos.Z > 0 and offset.Magnitude > 18
