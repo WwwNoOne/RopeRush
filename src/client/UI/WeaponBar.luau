@@ -6,7 +6,10 @@ local ink = Color3.fromRGB(18, 31, 54)
 local gold = Color3.fromRGB(255, 185, 69)
 local pale = Color3.fromRGB(160, 178, 191)
 local white = Color3.new(1, 1, 1)
-local KEYS = { [10] = "0", [11] = "-" } -- Teclas que no coinciden con su ranura.
+-- Teclas que no coinciden con su ranura.
+local KEYS = { [10] = "0", [11] = "-", [12] = "T", [13] = "F", [14] = "G", [15] = "H" }
+local PER_ROW = 8
+local CELL = 140 -- Ancho de una ranura con su separación.
 local NOTICE = 1.8 -- Segundos que se muestra el contenido de un paquete.
 
 return function(gui, context)
@@ -14,7 +17,8 @@ return function(gui, context)
 	bar.Name = "WeaponBar"
 	bar.AnchorPoint = Vector2.new(0.5, 1)
 	bar.Position = UDim2.new(0.5, 0, 1, -18)
-	bar.AutomaticSize = Enum.AutomaticSize.XY
+	bar.Size = UDim2.fromOffset(PER_ROW * CELL, 0)
+	bar.AutomaticSize = Enum.AutomaticSize.Y
 	bar.BackgroundTransparency = 1
 	bar.Visible = false
 	bar.Parent = gui
@@ -22,6 +26,8 @@ return function(gui, context)
 	layout.FillDirection = Enum.FillDirection.Horizontal
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Padding = UDim.new(0, 8)
+	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	layout.Wraps = true
 	layout.Parent = bar
 	-- Con muchas armas la barra se encoge para caber en pantallas pequeñas.
 	local scale = Instance.new("UIScale")
@@ -75,7 +81,7 @@ return function(gui, context)
 			return
 		end
 		local list = Arsenal.slots(character)
-		scale.Scale = math.min(1, gui.AbsoluteSize.X * 0.94 / (#list * 140))
+		scale.Scale = math.min(1, gui.AbsoluteSize.X * 0.94 / (math.min(#list, PER_ROW) * CELL))
 		local current = character:GetAttribute("WeaponId")
 		for index, slot in slots do
 			local id = list[index]

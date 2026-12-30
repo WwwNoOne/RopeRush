@@ -160,11 +160,11 @@ Las armas que matan de un golpe entran en el juego: unas exigen precisión y otr
 | Chiquita Bomb (hecha) | Racimo de bananas. La explosión inicial solo las dispersa; cada banana hace mucho daño y rompe el mapa. |
 | Bomber | Suelta bombas en línea recta. |
 | Nuclear Bomb | Arrasa casi todo el mapa. |
-| Napalm | Al poco de lanzarlo esparce llamas. |
-| Molotov | Fuego que también prende el gas. |
+| Napalm (hecha) | Al poco de lanzarlo esparce llamas. |
+| Molotov (hecha) | Fuego que también prende el gas. |
 | Flamethrower | Fuego a corta distancia. |
-| Poison Gas | Nube dañina e inflamable. |
-| Acid | Líquido que daña y se queda en el suelo. Diseño propio pendiente. |
+| Poison Gas (hecha) | Nube dañina e inflamable. |
+| Acid (hecha) | Líquido que daña y se queda en el suelo: un frasco que deja un charco de 6 s. |
 | Stun Grenade | Ciega sin hacer daño. |
 | Axe | Se lanza en arco. Mucho daño a un solo rival. |
 | Lightstick | Corto alcance, casi siempre mortal. |

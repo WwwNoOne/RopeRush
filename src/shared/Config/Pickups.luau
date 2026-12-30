@@ -17,5 +17,9 @@ return {
 		Cluster = 2,
 		Chiquita = 1,
 		Sniper = 3,
+		Molotov = 3,
+		Napalm = 2,
+		Gas = 2,
+		Acid = 3,
 	},
 }

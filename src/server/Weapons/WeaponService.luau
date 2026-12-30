@@ -139,6 +139,54 @@ local MODELS = {
 			Color = Color3.fromRGB(36, 40, 48),
 		},
 	},
+	Molotov = {
+		Body = {
+			Size = Vector3.new(0.8, 1.3, 0.8),
+			Offset = Vector3.new(0, -0.7, 0),
+			Color = Color3.fromRGB(205, 110, 45),
+		},
+		Muzzle = {
+			Size = Vector3.new(0.3, 0.7, 0.3),
+			Offset = Vector3.new(0, -1.6, 0),
+			Color = Color3.fromRGB(240, 230, 200),
+		},
+	},
+	Napalm = {
+		Body = {
+			Size = Vector3.new(0.9, 1.5, 0.9),
+			Offset = Vector3.new(0, -0.7, 0),
+			Color = Color3.fromRGB(190, 60, 40),
+		},
+		Muzzle = {
+			Size = Vector3.new(0.4, 0.3, 0.4),
+			Offset = Vector3.new(0, -1.6, 0),
+			Color = Color3.fromRGB(60, 60, 66),
+		},
+	},
+	Gas = {
+		Body = {
+			Size = Vector3.new(0.9, 1.5, 0.9),
+			Offset = Vector3.new(0, -0.7, 0),
+			Color = Color3.fromRGB(96, 128, 62),
+		},
+		Muzzle = {
+			Size = Vector3.new(0.4, 0.3, 0.4),
+			Offset = Vector3.new(0, -1.6, 0),
+			Color = Color3.fromRGB(220, 210, 80),
+		},
+	},
+	Acid = {
+		Body = {
+			Size = Vector3.new(1.1, 1.1, 1.1),
+			Offset = Vector3.new(0, -0.6, 0),
+			Color = Color3.fromRGB(150, 226, 40),
+		},
+		Muzzle = {
+			Size = Vector3.new(0.35, 0.6, 0.35),
+			Offset = Vector3.new(0, -1.4, 0),
+			Color = Color3.fromRGB(200, 226, 232),
+		},
+	},
 	Pulse = {
 		Body = {
 			Size = Vector3.new(0.52, 1.32, 0.52),

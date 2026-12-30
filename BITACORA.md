@@ -16,6 +16,27 @@ Historial del proyecto, con lo más reciente arriba. No se reescriben entradas a
 
 ---
 
+## 30/12/2026 — Molotov, napalm, gas venenoso y ácido (Claude Code)
+
+**Implementado:**
+- `src/server/Weapons/Zones.luau`: zonas que dañan mientras duran. Solo el servidor las crea y reparte el daño, cada 0,25 s. Dos del mismo tipo no suman, una pared protege y el dueño recibe la mitad. Si rompen el suelo, el fuego y el ácido caen al siguiente.
+- `Zone` en `Config/Combat.luau` hace que cualquier arma deje una zona al impactar.
+- `Molotov`: 20 de daño por segundo, radio 9, 6 s. `Napalm`: se abre a los 0,9 s y deja nueve fuegos de radio 5 durante 5 s. `Acid`: 25 por segundo, radio 9, 6 s, y no alcanza a quien está en alto. `Gas`: nube de radio 13, 12 por segundo, 8 s.
+- El fuego y las explosiones prenden el gas (`GasFire`): 55 de daño, empuje y sin cráter. Una nube prende la siguiente.
+- `Effects/Zones.luau` dibuja las zonas. Las cuatro armas salen en paquetes y usan T, F, G y H en las pruebas libres. La barra de armas pasa a dos filas.
+
+**Decisiones del usuario:** hacer esta tanda, propuesta con el charco de ácido de 6 s. Los valores y que las explosiones también prendan el gas son de Claude Code, por validar.
+
+**Errores y soluciones:** el centro del napalm quedaba sin fuego → las gotas caen a entre 4 y 15 studs → la carcasa también deja una zona.
+
+**Probado** en Studio:
+- Con dos clientes: daño por segundo y duración de molotov, ácido y gas; mitad al dueño, nada a un compañero ni detrás de un muro; el ácido no llega a 6 studs de altura y el fuego sí; el ácido cae al romperse el techo; el gas se prende con molotov y con misil, y en cadena.
+- Con un jugador: las cuatro teclas con clics reales, el ácido como arma de paquete con su munición (asignada por código), las zonas se retiran al empezar la ronda y el centro del napalm queda cubierto.
+- Carga: 12 napalms en 6 s, 92 zonas a la vez, peor paso de 19 ms. Un pico aislado de 141 ms no se repitió.
+- StyLua, Selene y Rojo.
+
+**Pendiente:** equilibrio en una ronda real, latencia, táctil, mando y rendimiento en móviles. Sin sonido de fuego ni de gas. El último ajuste de brillo del fuego no se ha vuelto a mirar.
+
 ## 30/12/2026 — Mina flotante, racimo, bananas y francotirador (Claude Code)
 
 **Implementado:**

@@ -95,6 +95,14 @@ local function mineModel()
 	part.Shape = Enum.PartType.Cylinder
 	return part
 end
+
+-- La llamarada del gas no se ve hasta que explota.
+local function sparkModel()
+	local part = body("GasFire", Vector3.one * 0.2, Color3.new(1, 1, 1))
+	part.Transparency = 1
+	return part
+end
+
 local models = {
 	Rocket = rocketModel(Vector3.new(0.8, 0.8, 2.6), Color3.fromRGB(235, 90, 60)),
 	Broken = rocketModel(Vector3.new(0.6, 0.6, 1.9), Color3.fromRGB(240, 170, 60)),
@@ -105,6 +113,12 @@ local models = {
 	Cluster = ballModel("Cluster", RADIUS * 2, Color3.fromRGB(120, 78, 150)),
 	ClusterShard = ballModel("ClusterShard", 0.6, Color3.fromRGB(255, 190, 90)),
 	Chiquita = ballModel("Chiquita", RADIUS * 2.4, Color3.fromRGB(240, 205, 60)),
+	Molotov = ballModel("Molotov", 1, Color3.fromRGB(205, 110, 45)),
+	Napalm = ballModel("Napalm", RADIUS * 2, Color3.fromRGB(190, 60, 40)),
+	NapalmDrop = ballModel("NapalmDrop", 0.8, Color3.fromRGB(255, 150, 50)),
+	Gas = ballModel("Gas", RADIUS * 2, Color3.fromRGB(96, 128, 62)),
+	GasFire = sparkModel(),
+	Acid = ballModel("Acid", 1, Color3.fromRGB(150, 226, 40)),
 	Banana = rocketModel(Vector3.new(0.6, 0.6, 1.8), Color3.fromRGB(250, 215, 60)),
 }
 
@@ -129,7 +143,8 @@ local function makeRoom(folder, player, weaponId, weapon)
 	end
 end
 
-local function create(player, weaponId, origin, velocity, shot)
+-- Zones también la usa en el servidor para la llamarada del gas.
+function Projectiles.create(player, weaponId, origin, velocity, shot)
 	local folder = workspace:FindFirstChild(FOLDER)
 	local model = models[weaponId]
 	if not folder or not model then
@@ -163,7 +178,8 @@ function Projectiles.launch(player, character, root, weaponId, direction)
 	local weapon = Config.Weapons[weaponId]
 	local shot = character:GetAttribute("WeaponShots")
 	for index, aim in WeaponPath.scatter(direction, weapon, player.UserId + shot) do
-		create(player, weaponId, root.Position + MUZZLE, aim * weapon.Speed, shot * 10 + index)
+		local velocity = aim * weapon.Speed
+		Projectiles.create(player, weaponId, root.Position + MUZZLE, velocity, shot * 10 + index)
 	end
 end
 
@@ -176,7 +192,13 @@ local function split(owner, weapon, position, normal, shot)
 		local aim = random:NextUnitVector() + normal * 0.9 + UP * 0.5
 		aim = aim.Magnitude > 0.1 and aim.Unit or UP
 		local velocity = aim * speed * random:NextNumber(0.6, 1.1)
-		create(owner, fragments.Weapon, position + normal * 0.8, velocity, shot + index / 100)
+		Projectiles.create(
+			owner,
+			fragments.Weapon,
+			position + normal * 0.8,
+			velocity,
+			shot + index / 100
+		)
 	end
 end
 

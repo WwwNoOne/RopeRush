@@ -5,6 +5,7 @@ local Shared = game.ReplicatedStorage.Shared
 local Config = require(Shared.Config.Combat)
 local WeaponPath = require(Shared.WeaponPath)
 local Destruction = require(script.Parent.Parent.Destruction.Destruction)
+local Zones = require(script.Parent.Zones)
 
 local function factor(blast, distance)
 	-- El centro del cuerpo queda a unos 1,5 studs de su superficie.
@@ -63,6 +64,7 @@ return function()
 	event.Name = "ExplosionEffect"
 	event.Parent = game.ReplicatedStorage
 	Destruction.start()
+	Zones.start()
 	RunService.PostSimulation:Connect(function()
 		for _, item in folder:GetChildren() do
 			if not item:GetAttribute("Removed") then
@@ -78,6 +80,12 @@ return function()
 				event:FireAllClients(ownerId, shot, weaponId, position, normal)
 				hurt(Players:GetPlayerByUserId(ownerId), weapon, position)
 				Destruction.blast(position, normal, weapon.Explosion.Crater)
+				if weapon.Explosion.Damage > 0 then
+					Zones.ignite(position, weapon.Explosion.Radius)
+				end
+				if weapon.Zone then
+					Zones.place(ownerId, shot, weaponId, position, normal)
+				end
 			end
 		end
 	end)

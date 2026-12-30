@@ -6,6 +6,7 @@ local RunService = game:GetService("RunService")
 local Teams = game:GetService("Teams")
 local Config = require(game.ReplicatedStorage.Shared.Config.Round)
 local Destruction = require(script.Parent.Parent.Destruction.Destruction)
+local Zones = require(script.Parent.Parent.Weapons.Zones)
 local Hill = require(script.Parent.Hill)
 local Pickups = require(script.Parent.Pickups)
 local TICK = 0.2
@@ -177,6 +178,7 @@ end
 ----------------------------------------------------------------------
 local function cleanMap()
 	workspace.Projectiles:ClearAllChildren()
+	Zones.clear()
 	Destruction.reset()
 end
 
