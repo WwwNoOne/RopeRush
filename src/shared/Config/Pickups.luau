@@ -21,5 +21,12 @@ return {
 		Napalm = 2,
 		Gas = 2,
 		Acid = 3,
+		Uzi = 60,
+		Gatling = 90,
+		Flamethrower = 50,
+		MiniRockets = 8,
+		Seeker = 3,
+		BounceRockets = 6,
+		Dynamite = 3,
 	},
 }

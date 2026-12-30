@@ -16,6 +16,50 @@ Historial del proyecto, con lo más reciente arriba. No se reescriben entradas a
 
 ---
 
+## 30/12/2026 — Teledirigido, rebotadores, dinamita y prueba general de armas (Claude Code)
+
+**Implementado:**
+- `Seeker` («Teledirigido»): 80 studs/s, gira 240° por segundo hacia el rival más cercano a la vista, hasta 100 studs. Solo el servidor busca y publica el punto (`Aim`) cada 0,15 s; el giro se calcula igual en ambos lados. Fuera de la ronda también persigue las dianas.
+- `BounceRockets` («Rebotadores»): dos cohetes cada 0,5 s con tres rebotes. Contra un personaje explotan siempre y, tras rebotar, también hieren a quien los lanzó.
+- `Dynamite` («Dinamita»): llega a unos 30 studs, explota a los 1,8 s y hace 90 de daño en el centro.
+- Las tres salen en paquetes y usan B, N y M en las pruebas libres.
+
+**Decisiones del usuario:** el misil guiado queda fuera de esta tanda. Lo visual lo lleva otro agente. Al acabar la tanda se hace una prueba de las armas. Los valores son de Claude Code, por validar.
+
+**Errores y soluciones:** el teledirigido daba vueltas alrededor del rival → su radio de giro era de 37 studs → más giro y algo menos de velocidad; ahora son unos 19.
+
+**Probado** en Studio con dos clientes locales:
+- Teledirigido: acierta a un rival quieto con 0, 60, 120 y 180° de desvío. Alcanza 3 de 3 a 26 studs/s, 1 de 3 a 60 y 1 de 3 a 100. Un muro lo despista. Contra dianas, a solas, acertó 2 de 3.
+- Dinamita: 68 a 3 studs, 51 a 7 y 27 a 12. Rebotadores: hasta 34 al propio tirador contra un muro cercano.
+- **Prueba general:** las 22 armas, con las acciones de entrada activadas por código desde un cliente. Todas se equipan y disparan, sin avisos en consola. Contra un rival a 20 studs dañan todas menos granada y racimo, que tirados en directo pasan de largo; el racimo sí dañó al caer junto al rival y la granada se midió en su propia entrada.
+- Hueco en una pared de 16×16, de un solo tiro: bazuca 74 %, bananas 68 %, misil 51 %, teledirigido 31 %, misil roto 9 %. Escopeta y molotov, nada.
+- StyLua, Selene y Rojo.
+
+**Pendiente:** ronda real entre personas, latencia (el teledirigido es el que más puede notarla), táctil y mando.
+
+## 30/12/2026 — Uzi, Gatling, lanzallamas y minicohetes (Claude Code)
+
+**Implementado:**
+- `Auto` en `Config/Combat.luau`: el arma dispara mientras se mantiene el botón. Las demás siguen disparando al soltar.
+- `Uzi`: 12 balas de 6 por segundo. `Gatling`: 15 balas de 7 por segundo tras girar 0,7 s. Cada bala se desvía al azar, igual en cliente y servidor (`WeaponPath.pellets`).
+- `Flamethrower`: 26 studs, cinco rayos de 2,5 diez veces por segundo. Prende el gas.
+- `MiniRockets`: dos cohetes cada 0,4 s, 20 de daño, cráter pequeño.
+- Las cuatro salen en paquetes y usan Z, X, C y V en las pruebas libres. La barra muestra diez armas por fila. En las automáticas no se dibuja la guía, solo el anillo.
+
+**Decisiones del usuario:** hacer esta tanda. Gatling y minicohetes siguen el catálogo del GDD. Los valores son de Claude Code, por validar.
+
+**Errores y soluciones:**
+- La cadencia real era un 10–20 % menor → un redondeo hacía perder un paso en cada bala → margen de 1 ms al comparar con `WeaponNextFire`.
+- La llama se veía a golpes → soltaba partículas por disparo → emisión continua que se apaga si no llega otro disparo.
+
+**Probado** en Studio, con teclas y ratón:
+- Con dos clientes, a 15 studs de un rival quieto: Uzi 66 de daño por segundo, Gatling 85, minicohetes 94 y lanzallamas 39. Son anteriores a corregir la cadencia y a subir el lanzallamas de 2 a 2,5 por rayo.
+- Con un jugador: cadencias de 12, 15 y 10 por segundo, la llama prende el gas y se apaga al soltar, y al gastar la munición se vuelve al misil sin dispararlo.
+- Carga: 96 minicohetes en 5 s contra un techo destruible, peor paso de 20 ms.
+- StyLua, Selene y Rojo.
+
+**Pendiente:** daño por segundo definitivo, equilibrio en una ronda real, latencia, táctil y mando. Los disparos usan un sonido provisional y el lanzallamas no suena.
+
 ## 30/12/2026 — Molotov, napalm, gas venenoso y ácido (Claude Code)
 
 **Implementado:**

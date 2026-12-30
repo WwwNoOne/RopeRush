@@ -2,6 +2,8 @@ local Config = require(script.Parent.Parent.Config.Combat)
 local Projectiles = require(script.Parent.Projectiles)
 local Arsenal = require(script.Parent.Parent.Arsenal)
 local AirAim = Config.AirAim
+-- Sin este margen, un redondeo retrasa cada bala un paso y baja la cadencia.
+local ROUNDING = 0.001
 local Combat = {}
 Combat.Actions = {
 	{ Name = "WeaponFire", Type = Enum.InputActionType.Bool, Keys = Config.Controls.Fire },
@@ -100,7 +102,8 @@ function Combat.SimulatePlayer(player, humanoid, root, context)
 	end
 	discard(character)
 	switch(character, humanoid, context)
-	-- Una pulsación prepara el tiro. Soltar confirma la última dirección válida.
+	-- Una pulsación prepara el tiro. Soltar confirma la última dirección válida. Las
+	-- armas automáticas disparan mientras se mantiene.
 	local down = fire:GetState()
 	local previous = character:GetAttribute("WeaponFireDown")
 	local pressed = down and previous == false
@@ -132,9 +135,13 @@ function Combat.SimulatePlayer(player, humanoid, root, context)
 	elseif released then
 		character:SetAttribute("WeaponPrepared", nil)
 	end
+	local trigger = released
+	if weapon.Auto then
+		trigger = down and character:GetAttribute("WeaponPrepared") == weaponId
+	end
 	local ammo = Arsenal.ammo(character, weaponId)
-	local fired = released
-		and now >= (character:GetAttribute("WeaponNextFire") or 0)
+	local fired = trigger
+		and now + ROUNDING >= (character:GetAttribute("WeaponNextFire") or 0)
 		and now - (character:GetAttribute("WeaponPreparedAt") or now) >= (weapon.Steady or 0)
 		and (ammo == nil or ammo > 0)
 	if fired then

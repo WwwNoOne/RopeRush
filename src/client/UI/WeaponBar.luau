@@ -7,8 +7,22 @@ local gold = Color3.fromRGB(255, 185, 69)
 local pale = Color3.fromRGB(160, 178, 191)
 local white = Color3.new(1, 1, 1)
 -- Teclas que no coinciden con su ranura.
-local KEYS = { [10] = "0", [11] = "-", [12] = "T", [13] = "F", [14] = "G", [15] = "H" }
-local PER_ROW = 8
+local KEYS = {
+	[10] = "0",
+	[11] = "-",
+	[12] = "T",
+	[13] = "F",
+	[14] = "G",
+	[15] = "H",
+	[16] = "Z",
+	[17] = "X",
+	[18] = "C",
+	[19] = "V",
+	[20] = "B",
+	[21] = "N",
+	[22] = "M",
+}
+local PER_ROW = 11
 local CELL = 140 -- Ancho de una ranura con su separación.
 local NOTICE = 1.8 -- Segundos que se muestra el contenido de un paquete.
 

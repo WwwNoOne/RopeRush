@@ -12,7 +12,7 @@ Fases 1 (movimiento) y 2 (destrucción y combate) con base jugable. Fase 3 (prim
 | --- | --- | --- |
 | Gancho, planeo y paredes | Escalada libre, impulsos, bordes y recogida de cable probados en Studio con teclado. Falta validar la sensación con el usuario, táctil y mando | `src/shared/Simulation/PlayerMovement.luau`, `WallGrip.luau`, `WallSurface.luau`, `src/shared/Config/Movement.luau`, `src/shared/Grapple` |
 | Animación de vuelo | Implementada por Codex | `src/shared/Simulation/FlightAnimation.luau`, `src/shared/FlightPoses.luau` |
-| Armas | Quince: `Rocket`, `Grenade`, `Shotgun`, `Broken`, `Bazooka`, `HandCannon`, `Mine`, `FloatMine`, `Cluster`, `Chiquita`, `Sniper`, `Molotov`, `Napalm`, `Gas` y `Acid`, con cambio de arma, zoom y guía. Probadas en Studio en PC. `Pulse` queda en la configuración | `src/shared/Simulation/Combat.luau`, `Projectiles.luau`, `src/shared/Config/Combat.luau`, `src/shared/WeaponPath.luau`, `WeaponModel.luau`, `src/server/Weapons`, `src/client/Effects`, `src/client/UI/WeaponBar.luau` |
+| Armas | Veintidós: `Rocket`, `Grenade`, `Shotgun`, `Broken`, `Bazooka`, `HandCannon`, `Mine`, `FloatMine`, `Cluster`, `Chiquita`, `Sniper`, `Molotov`, `Napalm`, `Gas`, `Acid`, `Uzi`, `Gatling`, `Flamethrower`, `MiniRockets`, `Seeker`, `BounceRockets` y `Dynamite`, con cambio de arma, zoom y guía. Probadas en Studio en PC. `Pulse` queda en la configuración | `src/shared/Simulation/Combat.luau`, `Projectiles.luau`, `src/shared/Config/Combat.luau`, `src/shared/WeaponPath.luau`, `WeaponModel.luau`, `src/server/Weapons`, `src/client/Effects`, `src/client/UI/WeaponBar.luau` |
 | Mapa de pruebas | Listo | `scripts/build-greybox.luau` → `maps/Greybox.rbxm` → `Workspace.Greybox` |
 | Subida de assets | Script listo y clave con permiso `asset` de lectura y escritura. Ninguna subida real hecha | `scripts/upload-asset.sh` |
 | Destrucción | Corte recto y reinicio del mapa, probados en Studio con un jugador | `src/server/Destruction/Destruction.luau`, `src/shared/Config/Destruction.luau` |
@@ -32,8 +32,8 @@ Fases 1 (movimiento) y 2 (destrucción y combate) con base jugable. Fase 3 (prim
 | Planear | Mantener Espacio en vuelo | Mantener A en vuelo |
 | Agarrarse, trepar y superar un borde | Moverse hacia la pared | Stick hacia la pared |
 | Pausar la escalada o soltarse | Dejar de avanzar o retroceder | Centrar el stick o alejarlo de la pared |
-| Preparar el tiro y soltar para disparar | Clic izquierdo | R1 |
-| Cambiar de arma | 1 a 9, 0, -, T, F, G, H o Q (siguiente) | L1 (siguiente) |
+| Preparar el tiro y soltar para disparar. Las automáticas disparan al mantener | Clic izquierdo | R1 |
+| Cambiar de arma | 1 a 9, 0, -, T, F, G, H, Z, X, C, V, B, N, M o Q (siguiente) | L1 (siguiente) |
 | Liberar el cursor | Alt | — |
 
 En táctil se mantiene **Disparar** y se suelta para tirar. Un toque dispara rápido. Las ranuras de arma son botones. L2 queda libre.
@@ -58,6 +58,8 @@ El joystick táctil controla el agarre y la escalada. Usar el salto nativo para 
 - `Cluster`: 55 de daño y ocho trozos de 24 sin cráter. `Chiquita`: cinco bananas de 75 con cráter. `FloatMine`: se detiene a 28 studs. `Sniper`: 120 de daño, apuntar 0,5 s, recarga 3 s.
 - Trozos con `Fragments`; el arma del trozo va en `Weapons` y en `models` de `Projectiles`, pero no en `Loadout`.
 - Zonas de daño: `Zone` en el arma y `src/server/Weapons/Zones.luau`. `Kind` elige el aspecto en `Effects/Zones.luau`. `Molotov` 20 por segundo, `Acid` 25, `Gas` 12 y `Napalm` 20 en nueve fuegos. `Ignites` indica qué explota al prenderse el gas.
+- `Auto` dispara al mantener el botón: `Uzi`, `Gatling` (gira 0,7 s con `Steady`), `Flamethrower` y `MiniRockets`. `Spread` sin `Pellets` desvía cada bala al azar.
+- `Homing` persigue: el servidor publica `Aim` y ambos lados giran. `Bounces` hace rebotar un cohete antes de explotar.
 - `MaxLaunch` limita a 150 studs/s los empujones. Usar `Projectiles.shove` para cualquier empujón nuevo.
 - `Pulse`: 25 de daño, alcance 350, un disparo cada 0,24 s, sin fuego amigo.
 - Pulse usa una guía recta. El zoom reduce el campo visual 6° y llega a 9° sobre enemigos o dianas `WeaponTarget`. El cálculo compartido admite arcos con `GravityScale` y `Speed`. La resolución sigue siendo instantánea.
@@ -82,6 +84,7 @@ El joystick táctil controla el agarre y la escalada. Usar el salto nativo para 
 - Las pruebas de física, armas y mecánicas iniciales se hacen en un mapa greybox.
 - El arma controla el zoom y la guía de trayectoria sin botón de apuntado independiente.
 - Codex y Claude Code trabajan sobre el mismo repositorio, con bitácora y memoria compartidas.
+- Lo visual lo lleva otro agente. En las armas, Claude Code se ocupa del comportamiento y deja modelos y efectos provisionales.
 
 ## Por decidir
 
@@ -95,4 +98,4 @@ El joystick táctil controla el agarre y la escalada. Usar el salto nativo para 
 3. Recorrer el circuito completo de balanceo.
 4. Decidir si se pueden doblar esquinas trepando; ahora el jugador se detiene en el canto.
 
-**Siguiente paso propuesto:** una ronda real entre personas para ajustar valores y, después, la cuarta tanda de armas.
+**Siguiente paso propuesto:** una ronda real entre personas para ajustar valores y, después, la sexta tanda de armas. El misil guiado quedó aplazado.

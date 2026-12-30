@@ -43,6 +43,49 @@ local function streak(origin, endpoint, hit)
 	end
 end
 
+-- Llama continua que llega hasta el primer obstáculo. Se apaga si no llega otro disparo.
+local FLAME_SPEED = 70
+local flares = setmetatable({}, { __mode = "k" }) -- origen -> último disparo
+local function flare(muzzle, direction, distance, weapon)
+	local source = muzzle:FindFirstChild("Flare")
+	if not source then
+		source = Instance.new("Attachment")
+		source.Name = "Flare"
+		local fire = Instance.new("ParticleEmitter")
+		fire.Name = "Fire"
+		fire.Enabled = false
+		fire.Texture = "rbxasset://textures/particles/fire_main.dds"
+		fire.LightEmission = 0.7
+		fire.LightInfluence = 0
+		fire.EmissionDirection = Enum.NormalId.Front
+		fire.SpreadAngle = Vector2.new(weapon.Spread, weapon.Spread)
+		fire.Speed = NumberRange.new(FLAME_SPEED * 0.8, FLAME_SPEED)
+		fire.Rotation = NumberRange.new(0, 360)
+		fire.RotSpeed = NumberRange.new(-120, 120)
+		fire.Rate = 110
+		fire.Size = NumberSequence.new(1.2, 6.5)
+		fire.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0),
+			NumberSequenceKeypoint.new(0.7, 0.15),
+			NumberSequenceKeypoint.new(1, 1),
+		})
+		fire.Color = ColorSequence.new(Color3.fromRGB(255, 190, 90), Color3.fromRGB(214, 48, 14))
+		fire.Parent = source
+		source.Parent = muzzle
+	end
+	source.WorldCFrame = CFrame.lookAlong(muzzle.Position, direction)
+	local life = math.max(0.05, distance / FLAME_SPEED)
+	source.Fire.Lifetime = NumberRange.new(life * 0.8, life)
+	source.Fire.Enabled = true
+	local stamp = os.clock()
+	flares[source] = stamp
+	task.delay(weapon.FireInterval * 1.8, function()
+		if flares[source] == stamp then
+			source.Fire.Enabled = false
+		end
+	end)
+end
+
 -- Trazas de los disparos instantáneos, las mismas que resuelve el servidor. El jugador
 -- local las ve al predecir su disparo. Nunca deciden el daño.
 local function showShot(character)
@@ -57,9 +100,15 @@ local function showShot(character)
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.FilterDescendantsInstances = { character }
 	params.IgnoreWater = true
-	for _, pellet in WeaponPath.pellets(direction, weapon, character:GetAttribute("WeaponShots")) do
-		local hit, endpoint = WeaponPath.cast(head.Position, pellet, weapon, params)
-		streak(muzzle.Position, endpoint, hit)
+	if weapon.Flame then
+		local _, endpoint = WeaponPath.cast(head.Position, direction, weapon, params)
+		flare(muzzle, direction, (endpoint - head.Position).Magnitude, weapon)
+	else
+		local shot = character:GetAttribute("WeaponShots")
+		for _, pellet in WeaponPath.pellets(direction, weapon, shot) do
+			local hit, endpoint = WeaponPath.cast(head.Position, pellet, weapon, params)
+			streak(muzzle.Position, endpoint, hit)
+		end
 	end
 	if weapon.Sound then
 		local sound = Instance.new("Sound")
@@ -100,6 +149,10 @@ local function createGuide(gui, crosshair)
 				CollectionService:HasTag(hit.Instance, "WeaponTarget")
 				or WeaponPath.enemy(Players.LocalPlayer, hit.Instance, weapon)
 			)
+		-- En las automáticas las propias balas marcan el camino: solo queda el anillo.
+		if weapon.Auto then
+			table.clear(points)
+		end
 		local color = target and targetColor or gold
 		local muzzle = WeaponModel.muzzle(head.Parent)
 		local origin = muzzle and muzzle.Position or head.Position
@@ -246,8 +299,10 @@ return function(gui, crosshair, context)
 		local hit = now - (root.Parent:GetAttribute("WeaponHitAt") or -1)
 			< Config.Feedback.HitDuration
 		crosshair.Visible = true
-		-- La mira se apaga durante la recarga y hasta que el francotirador se estabiliza.
-		local loaded = now >= (root.Parent:GetAttribute("WeaponNextFire") or 0)
+		-- La mira se apaga durante la recarga y hasta que el arma se estabiliza. En una
+		-- ráfaga no parpadea entre balas.
+		local wait = (root.Parent:GetAttribute("WeaponNextFire") or 0) - now
+		local loaded = wait <= (weapon.Auto and weapon.FireInterval or 0)
 			and not (
 				preparing
 				and weapon.Steady

@@ -1,5 +1,6 @@
 -- Vuelo, rebotes, impacto y empuje de misiles, granadas y minas. Daño, destrucción
 -- y efectos van fuera.
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local Config = require(script.Parent.Parent.Config.Combat)
@@ -107,6 +108,10 @@ local models = {
 	Rocket = rocketModel(Vector3.new(0.8, 0.8, 2.6), Color3.fromRGB(235, 90, 60)),
 	Broken = rocketModel(Vector3.new(0.6, 0.6, 1.9), Color3.fromRGB(240, 170, 60)),
 	Bazooka = rocketModel(Vector3.new(1.3, 1.3, 3.6), Color3.fromRGB(78, 104, 66)),
+	MiniRockets = rocketModel(Vector3.new(0.45, 0.45, 1.4), Color3.fromRGB(90, 150, 210)),
+	Seeker = rocketModel(Vector3.new(0.7, 0.7, 2), Color3.fromRGB(170, 90, 200)),
+	BounceRockets = rocketModel(Vector3.new(0.5, 0.5, 1.4), Color3.fromRGB(90, 200, 130)),
+	Dynamite = ballModel("Dynamite", RADIUS * 2, Color3.fromRGB(200, 50, 45)),
 	Grenade = grenadeModel(),
 	Mine = mineModel(),
 	FloatMine = ballModel("FloatMine", 2.4, Color3.fromRGB(58, 62, 74)),
@@ -168,6 +173,11 @@ function Projectiles.create(player, weaponId, origin, velocity, shot)
 	end
 	if not weapon.Fuse then
 		item:SetAttribute("Left", weapon.Range)
+	end
+	if weapon.Bounces then
+		item:SetAttribute("Bounces", weapon.Bounces)
+	elseif weapon.Homing then
+		item:SetAttribute("SeekAt", time() + weapon.Homing.Delay)
 	end
 	item.Parent = folder
 end
@@ -286,7 +296,87 @@ local function detonate(item, owner, weapon, position, normal)
 	end
 end
 
+-- El rival vivo más cercano a la vista. Fuera de la ronda también valen las dianas, para
+-- poder probarlo a solas.
+local function nearest(rocket, owner, weapon, params)
+	local origin = rocket.Position
+	local best, closest = nil, weapon.Homing.Range
+	local function consider(position, holder)
+		local offset = position - origin
+		if offset.Magnitude < closest then
+			local hit = workspace:Raycast(origin, offset, params)
+			if not hit or hit.Instance:IsDescendantOf(holder) or hit.Instance == holder then
+				best, closest = position, offset.Magnitude
+			end
+		end
+	end
+	for _, player in Players:GetPlayers() do
+		local character = player.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		if
+			player ~= owner
+			and root
+			and humanoid
+			and humanoid.Health > 0
+			and WeaponPath.hostile(owner, player, weapon)
+		then
+			consider(root.Position, character)
+		end
+	end
+	if not best and owner and owner.Neutral then
+		for _, target in CollectionService:GetTagged("WeaponTarget") do
+			consider(target.Position, target)
+		end
+	end
+	return best
+end
+
+-- Solo el servidor busca, porque depende de otros jugadores. Publica un punto y los dos
+-- lados giran hacia él con la misma cuenta.
+local function steer(rocket, owner, weapon, params, dt)
+	local homing = weapon.Homing
+	local now = time()
+	if RunService:IsServer() and now >= rocket:GetAttribute("SeekAt") then
+		rocket:SetAttribute("SeekAt", now + homing.Refresh)
+		rocket:SetAttribute("Aim", nearest(rocket, owner, weapon, params))
+	end
+	local aim = rocket:GetAttribute("Aim")
+	local offset = aim and aim - rocket.Position
+	if not offset or offset.Magnitude < 0.5 then
+		return
+	end
+	local heading = rocket:GetAttribute("Velocity").Unit
+	local angle = math.acos(math.clamp(heading:Dot(offset.Unit), -1, 1))
+	if angle < 0.001 then
+		return
+	end
+	local axis = heading:Cross(offset.Unit)
+	axis = axis.Magnitude > 0.001 and axis.Unit or UP
+	local turn = math.min(angle, math.rad(homing.Turn) * dt)
+	local turned = CFrame.fromAxisAngle(axis, turn) * heading
+	rocket:SetAttribute("Velocity", turned.Unit * weapon.Speed)
+end
+
+-- Devuelve true si rebota en vez de explotar. Los personajes no hacen rebotar.
+local function bounce(rocket, hit, direction)
+	local bounces = rocket:GetAttribute("Bounces") or 0
+	local model = hit.Instance:FindFirstAncestorOfClass("Model")
+	if bounces <= 0 or (model and model:FindFirstChildOfClass("Humanoid")) then
+		return false
+	end
+	local reflected = direction - hit.Normal * (2 * direction:Dot(hit.Normal))
+	-- Más separado que OVERLAP: el siguiente rayo no puede empezar dentro de la pared.
+	rocket.CFrame = CFrame.lookAlong(hit.Position + hit.Normal * (OVERLAP + 0.05), reflected)
+	rocket:SetAttribute("Velocity", reflected * rocket:GetAttribute("Velocity").Magnitude)
+	rocket:SetAttribute("Bounces", bounces - 1)
+	return true
+end
+
 local function fly(rocket, owner, weapon, params, dt)
+	if weapon.Homing then
+		steer(rocket, owner, weapon, params, dt)
+	end
 	local left = rocket:GetAttribute("Left")
 	-- La misma parábola que dibuja la guía de WeaponPath. Sin gravedad, una recta.
 	local gravity = UP * -(workspace.Gravity * weapon.GravityScale)
@@ -296,7 +386,9 @@ local function fly(rocket, owner, weapon, params, dt)
 	local distance = math.min(move.Magnitude, left)
 	local start = rocket.Position - direction * OVERLAP
 	local hit = workspace:Raycast(start, direction * (distance + OVERLAP), params)
-	if hit then
+	if hit and bounce(rocket, hit, direction) then
+		return
+	elseif hit then
 		rocket.CFrame = CFrame.lookAlong(hit.Position, direction)
 		detonate(rocket, owner, weapon, hit.Position, hit.Normal)
 		return
@@ -461,7 +553,9 @@ local function step(item, folder, dt)
 	local owner = Players:GetPlayerByUserId(item:GetAttribute("Owner"))
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
-	params.FilterDescendantsInstances = { folder, owner and owner.Character }
+	-- Tras rebotar, un cohete también choca con quien lo disparó.
+	local bounced = (item:GetAttribute("Bounces") or 0) < (weapon.Bounces or 0)
+	params.FilterDescendantsInstances = { folder, not bounced and owner and owner.Character or nil }
 	params.IgnoreWater = true
 	if weapon.Fuse then
 		roll(item, owner, weapon, params, dt)

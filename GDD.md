@@ -138,13 +138,14 @@ Las armas que matan de un golpe entran en el juego: unas exigen precisión y otr
 | Missile (hecha) | Vuela recto y explota al contacto. |
 | Broken Missiles (hecha) | Como el misil, pero salen cuatro en direcciones aleatorias. |
 | Bazooka (hecha) | Cohete con explosión grande. |
-| Small Rockets | Ráfaga de cohetes pequeños, de dos en dos. |
-| Bouncing Rockets | Igual, pero rebotan y pueden dañar a quien dispara. |
-| Seeking Missile | Persigue al enemigo más cercano. |
+| Small Rockets (hecha) | Ráfaga de cohetes pequeños, de dos en dos. |
+| Bouncing Rockets (hecha) | Igual, pero rebotan y pueden dañar a quien dispara. |
+| Seeking Missile (hecha) | Persigue al enemigo más cercano. |
 | Guided Missile | El jugador lo dirige en vuelo. |
 | Shotgun (hecha) | Los proyectiles salen juntos y se dispersan con la distancia. |
-| Gun, Machine Gun, Uzi | Balas débiles con distinta cadencia y recarga. |
-| Gatling Gun | Minigun: muchas balas en una ráfaga larga. |
+| Uzi (hecha) | Balas débiles con mucha cadencia. |
+| Gun, Machine Gun | Balas débiles con distinta cadencia y recarga. |
+| Gatling Gun (hecha) | Minigun: muchas balas en una ráfaga larga. |
 | Sniper Rifle (hecha) | Mata de un tiro. Láser de puntería. |
 | Hand Cannon (hecha) | Una bala fuerte con mucho retroceso. |
 | Snow Cannon | Hand Cannon de bolas de nieve, con menos retroceso. |
@@ -153,7 +154,7 @@ Las armas que matan de un golpe entran en el juego: unas exigen precisión y otr
 | Energy Ring | Daña y desvía proyectiles. |
 | Freeze Ray | Congela al rival. |
 | Grenade (hecha) | Rebota y explota a los 3 s. |
-| Dynamite | Explosión media a corta distancia. |
+| Dynamite (hecha) | Explosión media a corta distancia. |
 | Mine (hecha) | Se activa en el suelo y explota al pisarla. |
 | Floating Mine (hecha) | Bomba que se queda flotando en el aire. |
 | Cluster Bomb (hecha) | Granada de racimo. Solo la explosión inicial rompe el mapa; los trozos no. |
@@ -162,7 +163,7 @@ Las armas que matan de un golpe entran en el juego: unas exigen precisión y otr
 | Nuclear Bomb | Arrasa casi todo el mapa. |
 | Napalm (hecha) | Al poco de lanzarlo esparce llamas. |
 | Molotov (hecha) | Fuego que también prende el gas. |
-| Flamethrower | Fuego a corta distancia. |
+| Flamethrower (hecha) | Fuego a corta distancia. |
 | Poison Gas (hecha) | Nube dañina e inflamable. |
 | Acid (hecha) | Líquido que daña y se queda en el suelo: un frasco que deja un charco de 6 s. |
 | Stun Grenade | Ciega sin hacer daño. |

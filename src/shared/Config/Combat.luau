@@ -18,6 +18,13 @@ return {
 		"Napalm",
 		"Gas",
 		"Acid",
+		"Uzi",
+		"Gatling",
+		"Flamethrower",
+		"MiniRockets",
+		"Seeker",
+		"BounceRockets",
+		"Dynamite",
 	},
 	SwitchDelay = 0.25, -- Cambiar de arma no salta la recarga pendiente.
 	MaxLaunch = 150, -- Studs/s. Tope al empujón de explosiones y retroceso.
@@ -380,6 +387,146 @@ return {
 			},
 			Explosion = { Radius = 4, Damage = 10, MinFactor = 0.5, SelfFactor = 0.5, Push = 0 },
 		},
+		-- Auto dispara mientras se mantiene el botón. Las demás, al soltarlo.
+		Uzi = {
+			Label = "Uzi",
+			Auto = true,
+			Damage = 6,
+			Spread = 2.5, -- Grados. Cada bala se desvía al azar dentro del círculo.
+			Falloff = { Near = 30, Far = 110, MinFactor = 0.35 },
+			Range = 160,
+			FireInterval = 1 / 12,
+			FriendlyFire = false,
+			Zoom = 3,
+			TargetZoom = 3,
+			GravityScale = 0,
+			-- Provisional: la explosión incluida en Roblox, más aguda.
+			Sound = { Id = "rbxasset://sounds/impact_explosion_03.mp3", Speed = 4, Volume = 0.22 },
+		},
+		-- Más daño y más balas que la Uzi, pero tarda en girar y se abre más.
+		Gatling = {
+			Label = "Gatling",
+			Auto = true,
+			Steady = 0.7, -- Segundos girando antes de la primera bala.
+			Damage = 7,
+			Spread = 3.5,
+			Falloff = { Near = 45, Far = 160, MinFactor = 0.4 },
+			Range = 220,
+			FireInterval = 1 / 15,
+			FriendlyFire = false,
+			Zoom = 3,
+			TargetZoom = 3,
+			GravityScale = 0,
+			Sound = { Id = "rbxasset://sounds/impact_explosion_03.mp3", Speed = 3.2, Volume = 0.26 },
+		},
+		Flamethrower = {
+			Label = "Lanzallamas",
+			Auto = true,
+			Flame = true, -- Se dibuja como una llama y prende el gas.
+			Pellets = 5,
+			Damage = 2.5, -- Por rayo.
+			Spread = 8,
+			Range = 26,
+			FireInterval = 0.1,
+			FriendlyFire = false,
+			Zoom = 0,
+			TargetZoom = 0,
+			GravityScale = 0,
+		},
+		-- Cohetes pequeños de dos en dos.
+		MiniRockets = {
+			Label = "Minicohetes",
+			Auto = true,
+			Speed = 130,
+			Range = 300,
+			Count = 2,
+			Scatter = 4,
+			FireInterval = 0.4,
+			FriendlyFire = false,
+			Zoom = 3,
+			TargetZoom = 5,
+			GravityScale = 0,
+			Explosion = {
+				Radius = 7,
+				Damage = 20,
+				MinFactor = 0.4,
+				SelfFactor = 0.3,
+				Push = 40,
+				Crater = "Small",
+			},
+		},
+		-- Sale recto y luego gira hacia el rival más cercano que tenga a la vista. Más lento
+		-- que un buen balanceo: se puede dejar atrás o estrellar contra una pared.
+		Seeker = {
+			Label = "Teledirigido",
+			Speed = 80,
+			Range = 420,
+			FireInterval = 2.2,
+			FriendlyFire = false,
+			Zoom = 3,
+			TargetZoom = 5,
+			GravityScale = 0,
+			Homing = {
+				Delay = 0.2, -- Vuelo recto antes de buscar.
+				Range = 100,
+				Turn = 240, -- Grados por segundo. A esta velocidad gira en unos 19 studs.
+				Refresh = 0.15, -- Cada cuánto actualiza el servidor el punto que persigue.
+			},
+			Explosion = {
+				Radius = 10,
+				Damage = 50,
+				MinFactor = 0.3,
+				SelfFactor = 0.3,
+				Push = 80,
+				Crater = "Small",
+			},
+		},
+		-- De dos en dos, como los minicohetes, pero rebotan y también hieren a quien dispara.
+		BounceRockets = {
+			Label = "Rebotadores",
+			Auto = true,
+			Speed = 110,
+			Range = 320,
+			Count = 2,
+			Scatter = 5,
+			Bounces = 3, -- Después explota al tocar. Contra un personaje, siempre.
+			FireInterval = 0.5,
+			FriendlyFire = false,
+			Zoom = 3,
+			TargetZoom = 5,
+			GravityScale = 0,
+			Explosion = {
+				Radius = 7,
+				Damage = 24,
+				MinFactor = 0.4,
+				SelfFactor = 0.8,
+				Push = 45,
+				Crater = "Small",
+			},
+		},
+		-- Llega cerca y casi no rueda. Más fuerte que la granada.
+		Dynamite = {
+			Label = "Dinamita",
+			Speed = 58,
+			Range = 200,
+			FireInterval = 1.6,
+			FriendlyFire = false,
+			Zoom = 0,
+			TargetZoom = 0,
+			GravityScale = 0.7,
+			Fuse = 1.8,
+			Bounce = 0.15,
+			Friction = 0.35,
+			RestSpeed = 12,
+			Explosion = {
+				Radius = 14,
+				Damage = 90,
+				MinFactor = 0.25,
+				SelfFactor = 0.5,
+				Push = 100,
+				Crater = "Medium",
+			},
+		},
 		Pulse = {
 			Label = "Pulso",
 			Damage = 25,
@@ -410,6 +557,13 @@ return {
 			Enum.KeyCode.F,
 			Enum.KeyCode.G,
 			Enum.KeyCode.H,
+			Enum.KeyCode.Z,
+			Enum.KeyCode.X,
+			Enum.KeyCode.C,
+			Enum.KeyCode.V,
+			Enum.KeyCode.B,
+			Enum.KeyCode.N,
+			Enum.KeyCode.M,
 		},
 	},
 	Feedback = {

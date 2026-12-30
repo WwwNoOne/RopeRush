@@ -43,10 +43,17 @@ end
 -- cliente dibuja los mismos que resuelve el servidor.
 function WeaponPath.pellets(direction, weapon, shot)
 	local count = weapon.Pellets or 1
-	if count == 1 then
+	if count == 1 and not weapon.Spread then
 		return { direction }
 	end
 	local aim = CFrame.lookAlong(Vector3.zero, direction)
+	if count == 1 then
+		-- Bala suelta: se desvía al azar, igual en el cliente y en el servidor.
+		local random = Random.new(shot)
+		local open = math.rad(weapon.Spread) * math.sqrt(random:NextNumber())
+		local turn = random:NextNumber() * math.pi * 2
+		return { (aim * CFrame.Angles(0, 0, turn) * CFrame.Angles(open, 0, 0)).LookVector }
+	end
 	local list = {}
 	for index = 0, count - 1 do
 		-- Espiral: reparte los perdigones por igual en todo el círculo.

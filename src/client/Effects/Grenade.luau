@@ -11,6 +11,7 @@ local calm = {
 	Chiquita = Color3.fromRGB(240, 205, 60),
 	Napalm = Color3.fromRGB(190, 60, 40),
 	Gas = Color3.fromRGB(96, 128, 62),
+	Dynamite = Color3.fromRGB(200, 50, 45),
 	Mine = Color3.fromRGB(58, 62, 74),
 	FloatMine = Color3.fromRGB(58, 62, 74),
 }

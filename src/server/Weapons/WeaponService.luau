@@ -3,6 +3,7 @@ local RunService = game:GetService("RunService")
 local WeaponPath = require(game.ReplicatedStorage.Shared.WeaponPath)
 local WeaponModel = require(game.ReplicatedStorage.Shared.WeaponModel)
 local Config = require(game.ReplicatedStorage.Shared.Config.Combat)
+local Zones = require(script.Parent.Zones)
 
 -- Modelos provisionales. Todos se montan al aparecer y solo se ve el equipado.
 local MODELS = {
@@ -187,6 +188,90 @@ local MODELS = {
 			Color = Color3.fromRGB(200, 226, 232),
 		},
 	},
+	Uzi = {
+		Body = {
+			Size = Vector3.new(0.45, 1.4, 0.7),
+			Offset = Vector3.new(0, -0.5, 0),
+			Color = Color3.fromRGB(62, 66, 78),
+		},
+		Muzzle = {
+			Size = Vector3.new(0.25, 0.6, 0.25),
+			Offset = Vector3.new(0, -1.5, 0),
+			Color = Color3.fromRGB(30, 32, 38),
+		},
+	},
+	Gatling = {
+		Body = {
+			Size = Vector3.new(1.1, 1.8, 1.1),
+			Offset = Vector3.new(0.3, -0.3, 0),
+			Color = Color3.fromRGB(92, 98, 112),
+		},
+		Muzzle = {
+			Size = Vector3.new(0.7, 1.7, 0.7),
+			Offset = Vector3.new(0.3, -2, 0),
+			Color = Color3.fromRGB(40, 44, 52),
+		},
+	},
+	Flamethrower = {
+		Body = {
+			Size = Vector3.new(0.8, 2, 0.9),
+			Offset = Vector3.new(0.2, -0.3, 0),
+			Color = Color3.fromRGB(176, 60, 40),
+		},
+		Muzzle = {
+			Size = Vector3.new(0.35, 1, 0.35),
+			Offset = Vector3.new(0.2, -1.8, 0),
+			Color = Color3.fromRGB(50, 50, 56),
+		},
+	},
+	MiniRockets = {
+		Body = {
+			Size = Vector3.new(1.2, 1.9, 0.8),
+			Offset = Vector3.new(0.3, -0.3, 0),
+			Color = Color3.fromRGB(90, 150, 210),
+		},
+		Muzzle = {
+			Size = Vector3.new(1, 0.4, 0.6),
+			Offset = Vector3.new(0.3, -1.4, 0),
+			Color = Color3.fromRGB(36, 40, 48),
+		},
+	},
+	Seeker = {
+		Body = {
+			Size = Vector3.new(0.9, 2.5, 0.9),
+			Offset = Vector3.new(0.4, -0.25, 0),
+			Color = Color3.fromRGB(170, 90, 200),
+		},
+		Muzzle = {
+			Size = Vector3.new(1.05, 0.35, 1.05),
+			Offset = Vector3.new(0.4, -1.55, 0),
+			Color = Color3.fromRGB(240, 230, 120),
+		},
+	},
+	BounceRockets = {
+		Body = {
+			Size = Vector3.new(1.2, 1.9, 0.8),
+			Offset = Vector3.new(0.3, -0.3, 0),
+			Color = Color3.fromRGB(90, 200, 130),
+		},
+		Muzzle = {
+			Size = Vector3.new(1, 0.4, 0.6),
+			Offset = Vector3.new(0.3, -1.4, 0),
+			Color = Color3.fromRGB(36, 40, 48),
+		},
+	},
+	Dynamite = {
+		Body = {
+			Size = Vector3.new(0.7, 1.6, 0.7),
+			Offset = Vector3.new(0, -0.7, 0),
+			Color = Color3.fromRGB(200, 50, 45),
+		},
+		Muzzle = {
+			Size = Vector3.new(0.15, 0.5, 0.15),
+			Offset = Vector3.new(0, -1.7, 0),
+			Color = Color3.fromRGB(230, 220, 190),
+		},
+	},
 	Pulse = {
 		Body = {
 			Size = Vector3.new(0.52, 1.32, 0.52),
@@ -241,6 +326,16 @@ local function equip(player, character)
 	WeaponModel.show(character)
 end
 
+-- La llama prende el gas que toca hasta el primer obstáculo.
+local FLAME_STEP = 6
+local function kindle(origin, direction, weapon, params)
+	local _, endpoint = WeaponPath.cast(origin, direction, weapon, params)
+	local length = (endpoint - origin).Magnitude
+	for distance = 0, length, FLAME_STEP do
+		Zones.ignite(origin + direction * distance, 1)
+	end
+end
+
 -- Los rayos salen del personaje en el servidor. Nunca se recibe una víctima.
 local function resolveShot(player, character, shotAt)
 	local weapon = Config.Weapons[character:GetAttribute("WeaponId")]
@@ -265,6 +360,9 @@ local function resolveShot(player, character, shotAt)
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.FilterDescendantsInstances = { character }
 	params.IgnoreWater = true
+	if weapon.Flame then
+		kindle(head.Position, direction.Unit, weapon, params)
+	end
 	-- Suma los perdigones de cada víctima y aplica el daño de una vez.
 	local damage = {}
 	local shot = character:GetAttribute("WeaponShots") or 0
