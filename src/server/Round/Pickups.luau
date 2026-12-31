@@ -1,10 +1,10 @@
 -- Paquetes de armas: aparecen durante la ronda y los abre el primero que llega.
 -- El servidor sortea el contenido. El cliente solo dibuja lo que tiene la etiqueta Pickup.
-local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local Config = require(game.ReplicatedStorage.Shared.Config.Pickups)
 local Combat = require(game.ReplicatedStorage.Shared.Config.Combat)
+local Arena = require(script.Parent.Arena)
 
 local Pickups = {}
 local folder = Instance.new("Folder")
@@ -22,7 +22,7 @@ local lastPad -- No se repite: nadie puede quedarse esperando en el mismo sitio.
 
 local function spawnCrate()
 	local free, count = {}, 0
-	for _, pad in CollectionService:GetTagged("PickupSpawn") do
+	for _, pad in Arena.tagged("PickupSpawn") do
 		if crates[pad] then
 			count += 1
 		elseif pad ~= lastPad then

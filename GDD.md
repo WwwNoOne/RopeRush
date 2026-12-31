@@ -206,6 +206,10 @@ Las estructuras permanentes constituyen el esqueleto navegable del mapa. Deben d
 
 La temática puede variar entre mapas sin alterar la regla fundamental. Las superficies permanentes deberán distinguirse visualmente de las destruibles mediante formas, colores o materiales coherentes.
 
+**Mapas de ronda (hechos):** Torres de ácido, Cráter de magma, Archipiélago celeste, Fosa glacial, Astillero de grúas, Templo de la jungla, Fábrica de engranajes y Bastiones gemelos. Siguen las referencias de `assets/images/maps/`, con formas exageradas, pilares muy altos y grandes caídas.
+
+Provisional, pendiente de validar jugando: el mapa cambia al azar en cada ronda; el ácido, el magma, el agua helada y el metal fundido dañan con el tiempo; caer al vacío elimina.
+
 ### 6.2 Evolución de la ronda
 
 - **Inicio:** hay abundantes rutas terrestres, estructuras y coberturas.
@@ -367,7 +371,7 @@ El MVP es una versión jugable de principio a fin, no una versión completa de t
 
 ### Fase 3 — Primera partida completa
 
-- [ ] Crear una arena estilo studs con una colina siempre accesible.
+- [x] Crear una arena estilo studs con una colina siempre accesible.
 - [ ] Implementar Rey de la colina, puntuación y finalización de ronda.
 - [ ] Implementar paquetes de armamento, salud y reaparición.
 - [ ] Incorporar una entrada sencilla a la partida, HUD y pantalla de resultados.

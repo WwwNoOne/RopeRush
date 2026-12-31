@@ -17,6 +17,7 @@ require(script.Audio.World)()
 task.spawn(require(script.Audio.Music).start)
 task.spawn(require(script.Effects.Zones))
 task.spawn(require(script.Effects.Hill))
+task.spawn(require(script.Effects.Ambience))
 local aim = require(script.Input.Aim)
 local Targeting = require(Shared.Grapple.Targeting)
 

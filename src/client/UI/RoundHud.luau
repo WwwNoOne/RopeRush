@@ -153,6 +153,8 @@ return function(gui)
 			message = `Esperando jugadores ({queued}/{needed})`
 		elseif phase == "Playing" then
 			message, messageColor = hill()
+		elseif phase == "Countdown" then
+			message = `Mapa: {state:GetAttribute("Map")}`
 		end
 		hint.Position = UDim2.fromOffset(0, active and 58 or 14)
 		hint.Text = message

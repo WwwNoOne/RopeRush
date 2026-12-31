@@ -16,6 +16,52 @@ Historial del proyecto, con lo más reciente arriba. No se reescriben entradas a
 
 ---
 
+## 31/12/2026 — Sonidos de puntos de colina y de eliminación (Claude Code)
+
+**Implementado:** en `src/shared/Config/Sounds.luau`, `HillPoint` (nuevo) usa el audio `puntoszona` y `Kill`, el audio `kill`. `HillPoint` suena cada 10 puntos del equipo del jugador y sube de tono. `Point` queda para entrar en la partida y para el empate.
+
+**Decisiones del usuario:** eligió los dos audios y los dejó en Workspace. Dijo que, de momento, los mapas se sienten bien. Mantener el aviso cada 10 puntos lo decidió Claude Code.
+
+**Errores y soluciones:** `Kill` tenía el pico más alto de la prueba (0,85) → volumen de 1,18 a 1.
+
+**Probado:** en Studio con un jugador. `HillPoint` sonó a los 10 y a los 20 puntos en la colina de la Fosa. `Kill` se comprobó activando la señal de eliminación en el servidor, no matando a otro jugador. La bajada final de volumen no se repitió en partida. StyLua, Selene y Rojo pasan.
+
+**Pendiente:** eliminación real entre dos jugadores. En la toolbox, `kill` se llama «killsound arsenal» y probablemente viene de otro juego: revisar la licencia antes de publicar.
+
+## 31/12/2026 — Ocho mapas de ronda (Claude Code)
+
+**Implementado:**
+- `src/server/Maps/`: un módulo por mapa (`TorresAcido`, `CraterMagma`, `ArchipielagoCeleste`, `FosaGlacial`, `AstilleroGruas`, `TemploJungla`, `FabricaEngranajes`, `BastionesGemelos`) y `Kit.luau` con las piezas comunes. Colina a 100-150 studs del fondo y pilares de hasta 200-320.
+- `src/server/Round/Arena.luau`: construye el mapa al empezar la cuenta atrás, destruye el anterior y no repite hasta que han salido todos. También aplica el daño de los líquidos y del vacío (etiqueta `Hazard`).
+- `RoundService`, `Hill` y `Pickups` usan solo las piezas del mapa cargado. La cuenta atrás muestra su nombre.
+- `src/shared/Config/Maps.luau` y `src/client/Effects/Ambience.luau`: lista de mapas, luz y niebla de cada uno.
+- El greybox queda como sala de espera y pruebas.
+
+**Decisiones del usuario:** pidió hacer los mapas de las referencias, con formas más exageradas y más verticalidad: pilares muy altos y grandes caídas. Los líquidos que dañan, la rotación aleatoria, las medidas y la luz los decidió Claude Code.
+
+**Errores y soluciones:**
+- Los mapas en `.rbxm` desbordaban la conexión de Rojo al sincronizar en vivo → se construyen por código en el servidor.
+- Un pilar tapaba la llegada a la colina del Cráter y un muro, la salida del Templo → se movieron.
+- La colina de la Fosa no se podía subir andando → rampas en sus cuatro lados.
+- El hueco del puente del Archipiélago no se cruzaba de un salto → tramos más cortos.
+- Al caer al vacío, la cámara esperaba la reaparición viendo un cielo vacío → el vacío está más arriba y las nubes recogen el cuerpo.
+
+**Probado:** en Studio con un jugador. Los ocho mapas recorridos con teclado desde la aparición hasta la colina, que se controla en todos (en el Templo, trepando el último tramo). Gancho, ácido, vacío, reaparición y corte de un puente. Nueve rondas seguidas sin repetir hasta la novena, con un solo mapa cargado y memoria estable. 16,7 ms por fotograma en Torres. StyLua, Selene y Rojo pasan.
+
+**Pendiente:** varios jugadores, móvil, equilibrio de rutas y daño del magma, el agua helada y el metal en partida.
+
+## 31/12/2026 — Bananas y gas venenoso más grandes (Claude Code)
+
+**Implementado:** en `src/shared/Config/Combat.luau`, `Chiquita` suelta 6 bananas (antes 5), el radio de explosión de `Banana` pasa de 12 a 16 el de la nube de `Gas`, de 13 a 18, y el de su llamarada (`GasFire`), de 15 a 20. Los efectos leen esos valores y crecen con ellos.
+
+**Decisiones del usuario:** pidió una banana más, más radio de explosión y un gas más grande. Los valores 16 y 18 los eligió Claude Code. Aprobó subir la llamarada a unos 20 para que cubra la nube.
+
+**Errores y soluciones:** ninguno.
+
+**Probado:** en Studio con un jugador. Salen 6 bananas. El gas daña a 16 studs y no a 20, y la nube dibujada mide 19,2. Una banana daña a 14 studs y no a 20. La llamarada, prendida con un cohete, daña a 18,2 y no a 23,2. Pasaron StyLua, Selene y Rojo.
+
+**Pendiente:** validar el equilibrio jugando. El cráter de la banana sigue siendo `Medium`.
+
 ## 31/12/2026 — Efectos dibujados en todo el arsenal (Claude Code)
 
 **Implementado:**

@@ -7,6 +7,7 @@ local Teams = game:GetService("Teams")
 local Config = require(game.ReplicatedStorage.Shared.Config.Round)
 local Destruction = require(script.Parent.Parent.Destruction.Destruction)
 local Zones = require(script.Parent.Parent.Weapons.Zones)
+local Arena = require(script.Parent.Arena)
 local Hill = require(script.Parent.Hill)
 local Pickups = require(script.Parent.Pickups)
 local TICK = 0.2
@@ -20,6 +21,7 @@ local turn = {} -- clave del mapa -> último punto usado
 local loading = {} -- jugador -> aparición en curso
 local again = {} -- jugador -> pidió otra aparición mientras cargaba
 local deadSince = {}
+local mapReady = false -- El mapa cargado aún no se ha jugado.
 local needed = RunService:IsStudio() and Config.StudioMinPlayers or Config.MinPlayers
 
 local function setPhase(phase, duration)
@@ -182,7 +184,25 @@ local function cleanMap()
 	Destruction.reset()
 end
 
+-- El mapa anterior se destruye con sus restos, así que antes hay que limpiarlo.
+local function loadMap()
+	cleanMap()
+	local entry = Arena.load(RunService:IsStudio() and state:GetAttribute("NextMap"))
+	for _, key in Config.Order do
+		spawns[key] = {}
+	end
+	for _, point in Arena.tagged("TeamSpawn") do
+		local key = point:GetAttribute("Team")
+		point.TeamColor = teams[key].TeamColor
+		table.insert(spawns[key], point)
+	end
+	state:SetAttribute("MapId", entry.Id)
+	state:SetAttribute("Map", entry.Name)
+	mapReady = true
+end
+
 local function begin()
+	mapReady = false
 	state:SetAttribute("Winner", "")
 	Hill.reset(state)
 	cleanMap()
@@ -243,6 +263,10 @@ local function run()
 		while not ready() do
 			task.wait(TICK)
 		end
+		-- Se carga al empezar la cuenta atrás para que llegue a los clientes a tiempo.
+		if not mapReady then
+			loadMap()
+		end
 		setPhase("Countdown", Config.Countdown)
 		waitWhile(ready)
 		if not ready() then
@@ -271,11 +295,7 @@ return function()
 		teams[key] = team
 		spawns[key] = {}
 	end
-	for _, point in CollectionService:GetTagged("TeamSpawn") do
-		local key = point:GetAttribute("Team")
-		point.TeamColor = teams[key].TeamColor
-		table.insert(spawns[key], point)
-	end
+	Arena.start()
 	state:SetAttribute("Needed", needed)
 	state:SetAttribute("Queued", 0)
 	state:SetAttribute("Winner", "")

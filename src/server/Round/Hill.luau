@@ -1,7 +1,7 @@
 -- Colina: quién la ocupa y cuántos puntos da. RoundService llama a `step` en cada paso.
-local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local Config = require(game.ReplicatedStorage.Shared.Config.Round)
+local Arena = require(script.Parent.Arena)
 
 local Hill = {}
 local held = {} -- clave del equipo -> segundos de control aún sin convertir en punto
@@ -20,7 +20,7 @@ local function occupied(player)
 	if not root or not humanoid or humanoid.Health <= 0 then
 		return false
 	end
-	for _, zone in CollectionService:GetTagged("HillZone") do
+	for _, zone in Arena.tagged("HillZone") do
 		if inside(zone, root.Position) then
 			return true
 		end

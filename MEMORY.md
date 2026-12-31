@@ -15,8 +15,9 @@ Fases 1 (movimiento) y 2 (destrucción y combate) con base jugable. Fase 3 (prim
 | Efectos de armas | Todo el arsenal con el estilo dibujado de la Molotov: 20 explosiones, fuego, ácido, gas, estelas, fogonazos, trazas, impactos y lanzallamas. Probado en Studio con un jugador. Falta el visto bueno del usuario | `src/shared/Config/Effects.luau`, `src/client/Effects/{CelArt,CelBurst,CelZone,Explosion,EffectPool,BurstProfiles,ProjectileTrails,Contact,Shot,Zones}.luau` |
 | Armas | Veintidós: `Rocket`, `Grenade`, `Shotgun`, `Broken`, `Bazooka`, `HandCannon`, `Mine`, `FloatMine`, `Cluster`, `Chiquita`, `Sniper`, `Molotov`, `Napalm`, `Gas`, `Acid`, `Uzi`, `Gatling`, `Flamethrower`, `MiniRockets`, `Seeker`, `BounceRockets` y `Dynamite`, con cambio de arma, zoom y guía. Probadas en Studio en PC. `Pulse` queda en la configuración | `src/shared/Simulation/Combat.luau`, `Projectiles.luau`, `src/shared/Config/Combat.luau`, `src/shared/WeaponPath.luau`, `WeaponModel.luau`, `src/server/Weapons`, `src/client/Effects`, `src/client/UI/WeaponBar.luau` |
 | Modelos y animaciones | Misil aprobado. Las 22 armas de `Loadout` tienen modelo, poses R15 y gestos de disparo o lanzamiento. De 1 a 3 mallas por arma, entre 384 y 2.044 triángulos. Equipado y disparo de las 22 en Studio. Visibilidad remota y cambio de detalle comprobados con dos clientes | `src/client/Weapons`, `src/client/Effects/Launcher.luau`, `src/shared/Config/WeaponPoses.luau`, `src/shared/Simulation/LauncherPose.luau` |
-| Sonido | 53 sonidos de la toolbox conectados y probados en Studio con un jugador. El usuario los escuchó, eligió los de muerte, reaparición, victoria e inicio y tres pistas de música, y dio por buenos los demás | `src/shared/Config/Sounds.luau`, `src/client/Audio/{Mixer,Characters,Projectiles,World,Music,Panel}.luau` |
-| Mapa de pruebas | Listo | `scripts/build-greybox.luau` → `maps/Greybox.rbxm` → `Workspace.Greybox` |
+| Sonido | Más de 50 sonidos de la toolbox conectados y probados en Studio con un jugador. El usuario los escuchó, eligió los de muerte, reaparición, victoria, inicio, puntos de colina y eliminación y tres pistas de música, y dio por buenos los demás | `src/shared/Config/Sounds.luau`, `src/client/Audio/{Mixer,Characters,Projectiles,World,Music,Panel}.luau` |
+| Mapa de pruebas | Listo. Es también la sala de espera | `scripts/build-greybox.luau` → `maps/Greybox.rbxm` → `Workspace.Greybox` |
+| Mapas de ronda | Ocho, con rotación, ambiente y líquidos que dañan. Recorridos en Studio con un jugador. De momento, al usuario le parecen bien. Faltan varios jugadores y móvil | `src/server/Maps`, `src/server/Round/Arena.luau`, `src/shared/Config/Maps.luau`, `src/client/Effects/Ambience.luau` |
 | Subida de assets | Script listo y clave con permiso `asset` de lectura y escritura. Ninguna subida real hecha | `scripts/upload-asset.sh` |
 | Destrucción | Corte recto y reinicio del mapa, probados en Studio con un jugador | `src/server/Destruction/Destruction.luau`, `src/shared/Config/Destruction.luau` |
 | Equipos y ronda | Ciclo completo, reparto, entrada tardía, abandono y daño entre equipos probados en Studio con hasta cuatro clientes locales | `src/server/Round/RoundService.luau`, `src/shared/Config/Round.luau`, `src/client/UI/RoundHud.luau`, `src/client/Effects/TeamOutline.luau` |
@@ -59,9 +60,9 @@ El joystick táctil controla el agarre y la escalada. Usar el salto nativo para 
 - `Shotgun`: instantánea, 9 perdigones de 10 de daño, dispersión de 5°, alcance 90, recarga 1 s. No rompe el escenario.
 - Destrucción: el motor resuelve más o menos un corte por fotograma. Usar piezas destruibles grandes, una por pared. En Studio, `ServerStorage.ResetMap:Fire()` reconstruye el mapa.
 - `Broken`: 4 misiles en un cono de 35°, radio 9, 45 de daño cada uno. `Bazooka`: radio 18, 95 de daño, recarga 2,4 s. `HandCannon`: 60 de daño, retroceso 80. `Mine`: radio 12, 85 de daño, máximo 3 por jugador.
-- `Cluster`: 55 de daño y ocho trozos de 24 sin cráter. `Chiquita`: cinco bananas de 75 con cráter. `FloatMine`: se detiene a 28 studs. `Sniper`: 120 de daño, apuntar 0,5 s, recarga 3 s.
+- `Cluster`: 55 de daño y ocho trozos de 24 sin cráter. `Chiquita`: seis bananas de 75 con cráter y radio 16. `FloatMine`: se detiene a 28 studs. `Sniper`: 120 de daño, apuntar 0,5 s, recarga 3 s.
 - Trozos con `Fragments`; el arma del trozo va en `Weapons` y en `models` de `Projectiles`, pero no en `Loadout`.
-- Zonas de daño: `Zone` en el arma y `src/server/Weapons/Zones.luau`. `Kind` elige el aspecto en `Effects/Zones.luau`. `Molotov` 20 por segundo, `Acid` 25, `Gas` 12 y `Napalm` 20 en nueve fuegos. `Ignites` indica qué explota al prenderse el gas.
+- Zonas de daño: `Zone` en el arma y `src/server/Weapons/Zones.luau`. `Kind` elige el aspecto en `Effects/Zones.luau`. `Molotov` 20 por segundo, `Acid` 25, `Gas` 12 en radio 18 (llamarada de radio 20) y `Napalm` 20 en nueve fuegos. `Ignites` indica qué explota al prenderse el gas.
 - `Auto` dispara al mantener el botón: `Uzi`, `Gatling` (gira 0,7 s con `Steady`), `Flamethrower` y `MiniRockets`. `Spread` sin `Pellets` desvía cada bala al azar.
 - `Homing` persigue: el servidor publica `Aim` y ambos lados giran. `Bounces` hace rebotar un cohete antes de explotar.
 - `MaxLaunch` limita a 150 studs/s los empujones. Usar `Projectiles.shove` para cualquier empujón nuevo.
@@ -76,7 +77,11 @@ El joystick táctil controla el agarre y la escalada. Usar el salto nativo para 
 - Tras editar, confirmar en Edit que Rojo ya sincronizó antes de pulsar Play: la partida puede arrancar con el código anterior.
 - `require` desde `execute_luau` crea otra copia de los módulos del cliente: para medir el sonido real, observar `SoundService.Mixer`.
 - `CharacterAutoLoads` está desactivado por código: solo `RoundService` crea personajes.
-- Etiquetas del mapa: `JoinPad`, `Permanent`, `Destructible`, `SwingTarget`, `PickupSpawn`, `HillZone`, `TeamSpawn`, `WeaponTarget`. Atributo `NoGrapple`.
+- Mapas de ronda: cada uno es un módulo de `src/server/Maps` que usa `Kit`. El servidor lo construye en `Config.Origin` al empezar la cuenta atrás. Uno nuevo necesita su módulo y su entrada en `List` de `Config/Maps.luau`. En cada mapa, y = 0 es el líquido y `kit.sides` repite la mitad azul para el rojo.
+- En Studio, el atributo `NextMap` de `ReplicatedStorage.RoundState` (en el servidor, con el `Id`) fuerza el mapa de la siguiente ronda.
+- Buscar piezas de la ronda con `Arena.tagged(etiqueta)`: el greybox usa las mismas etiquetas.
+- No sincronizar `.rbxm` de miles de piezas con Rojo en vivo: se desconecta el plugin.
+- Etiquetas del mapa: `Hazard` (daño por segundo en el atributo `Damage`), `JoinPad`, `Permanent`, `Destructible`, `SwingTarget`, `PickupSpawn`, `HillZone`, `TeamSpawn`, `WeaponTarget`. Atributo `NoGrapple`.
 - El aviso de consola del asset `203785492` viene del plugin de Rojo, no del juego. Se puede ignorar.
 - Efectos dibujados: `CelArt` construye cada dibujo con `EditableMesh` y paleta (`Art.key(dibujo, paleta, variante)`), sin subir assets. `Coral` es el contorno, `Orange` el cuerpo, `Sun` la luz y `Core` el centro. Los colores de cada explosión están en `Variants` y su estela usa las mismas tintas. Mientras faltan los moldes se ven las partículas antiguas de `BurstProfiles` y `Zones`.
 - Un arma nueva necesita su entrada en `Weapons` de `Config/Effects.luau`: `Explosion`, `Trail`, `Muzzle`, `Impact` y, si es instantánea, `Trace`. Las piezas de `Projectiles` ya no llevan estela.
@@ -85,7 +90,7 @@ El joystick táctil controla el agarre y la escalada. Usar el salto nativo para 
 - Banco de efectos en Play local. Ejecutar `scripts/vfx-relay.luau` en Server y luego `scripts/vfx-bench.luau` en Client. Leer el JSON de `Players.LocalPlayer:GetAttribute("Ensayo")` al terminar. Prueba diez explosiones distintas y dos Gatling con `Effects/Shot`.
 - `assets/images/VAIVÉN_ Arena de ganchos.png` es la referencia visual y de HUD.
 - `assets/images/weapons/` contiene 5 hojas de referencia visual para modelado 3D (vistas 3/4 y perfiles ortográficos) de las 22 armas implementadas.
-- `assets/images/maps/` contiene 8 referencias visuales de mapas sencillos en studs pensados para gancho y con centro destacado, pendientes de selección del usuario.
+- `assets/images/maps/` contiene las 8 referencias de los mapas de ronda, ya implementadas con más altura.
 - `assets/images/vfx/` contiene la lámina y la escena de la Molotov, que son la referencia de estilo de todos los efectos.
 
 ## Decisiones vigentes del usuario
@@ -96,6 +101,7 @@ El joystick táctil controla el agarre y la escalada. Usar el salto nativo para 
 - Destrucción por corte recto: `SubtractAsync` en el servidor con un cortador escalonado, encajado en una cuadrícula de 2 studs alineada con cada pared. Solo se rompe lo etiquetado `Destructible`; lo que se queda sin apoyo sigue flotando.
 - Arsenal con las armas de Annelids como referencia de mecánicas. El catálogo y la mecánica de cada una están en `GDD.md` 5.1. Fuera: Dirtball, Bat, Sickle y Teleport Orb.
 - Hay armas equipables fuera de la partida y armas que solo salen en paquetes. Las que matan de un golpe entran en el juego.
+- Los mapas de ronda siguen las referencias con formas exageradas y mucha verticalidad: pilares muy altos y grandes caídas.
 - Las pruebas de física, armas y mecánicas iniciales se hacen en un mapa greybox.
 - El arma controla el zoom y la guía de trayectoria sin botón de apuntado independiente.
 - Codex y Claude Code trabajan sobre el mismo repositorio, con bitácora y memoria compartidas.
@@ -115,7 +121,9 @@ El joystick táctil controla el agarre y la escalada. Usar el salto nativo para 
 5. Recorrer el circuito completo de balanceo.
 6. Decidir si se pueden doblar esquinas trepando; ahora el jugador se detiene en el canto.
 7. Botón para salir de la partida.
-8. Probar los sonidos con varios jugadores y en móvil, y revisar la licencia de los audios subidos por usuarios antes de publicar. El de victoria (`Win`) probablemente es de Minecraft y el de inicio (`Go`), de Deltarune.
+8. Probar los sonidos con varios jugadores y en móvil, y revisar la licencia de los audios subidos por usuarios antes de publicar. El de victoria (`Win`) probablemente es de Minecraft el de inicio (`Go`), de Deltarune, y el de eliminación (`Kill`), de Arsenal.
 9. Dieciséis armas del catálogo por hacer, incluido el misil guiado, que el usuario dejó fuera de la quinta tanda.
 
-**Siguiente paso propuesto.** Que el usuario pruebe los efectos en Play y diga qué cambiar. Capturas en `build/vfx3/`.
+10. Probar los ocho mapas con varios jugadores y en móvil, y ajustar rutas y daño de los líquidos.
+
+**Siguiente paso propuesto.** Probar una ronda completa con varios jugadores en los mapas nuevos.
