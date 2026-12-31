@@ -1,11 +1,9 @@
--- Ranuras de arma. En táctil también sirven como botones para cambiar.
+-- Armas que se llevan. En táctil las tarjetas también sirven para cambiar.
 local Shared = game.ReplicatedStorage.Shared
 local Config = require(Shared.Config.Combat)
 local Arsenal = require(Shared.Arsenal)
-local ink = Color3.fromRGB(18, 31, 54)
-local gold = Color3.fromRGB(255, 185, 69)
-local pale = Color3.fromRGB(160, 178, 191)
-local white = Color3.new(1, 1, 1)
+local Theme = require(script.Parent.Theme)
+local Icon = require(script.Parent.WeaponIcon)
 -- Teclas que no coinciden con su ranura.
 local KEYS = {
 	[10] = "0",
@@ -23,79 +21,107 @@ local KEYS = {
 	[22] = "M",
 }
 local PER_ROW = 11
-local CELL = 140 -- Ancho de una ranura con su separación.
+local CELL = 106 -- Ancho de una tarjeta con su separación.
 local NOTICE = 1.8 -- Segundos que se muestra el contenido de un paquete.
 
+local function createSlot(bar, context, index)
+	local button, outline = Theme.card("TextButton", bar, 14, {
+		Name = "Slot" .. index,
+		LayoutOrder = index,
+		Size = UDim2.fromOffset(88, 88),
+		Text = "",
+		AutoButtonColor = false,
+		Visible = false,
+	})
+	local icon = Icon.new(button, {
+		Size = UDim2.new(1, -8, 1, -22),
+		Position = UDim2.fromOffset(4, 6),
+	})
+	local name = Theme.text(button, 13, {
+		Name = "Label",
+		Size = UDim2.new(1, -8, 0, 16),
+		Position = UDim2.new(0, 4, 1, -19),
+		TextScaled = true,
+	})
+	Theme.make("UITextSizeConstraint", name, { MaxTextSize = 13 })
+	local key = Theme.card("TextLabel", button, 7, {
+		Name = "Key",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0),
+		Size = UDim2.fromOffset(28, 22),
+		Font = Theme.Font,
+		TextSize = 15,
+		TextColor3 = Theme.Ink,
+		Text = KEYS[index] or tostring(index),
+		ZIndex = 3,
+	})
+	local ammo = Theme.card("TextLabel", button, 11, {
+		Name = "Ammo",
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, 8, 0, 12),
+		Size = UDim2.fromOffset(38, 22),
+		BackgroundColor3 = Theme.Coral,
+		Font = Theme.Font,
+		TextSize = 14,
+		TextColor3 = Theme.White,
+		ZIndex = 3,
+	})
+	local touch = Instance.new("InputBinding")
+	touch.UIButton = button
+	touch.Parent = context:WaitForChild("WeaponSlot" .. index)
+	return { button = button, outline = outline, icon = icon, name = name, key = key, ammo = ammo }
+end
+
 return function(gui, context)
-	local bar = Instance.new("Frame")
-	bar.Name = "WeaponBar"
-	bar.AnchorPoint = Vector2.new(0.5, 1)
-	bar.Position = UDim2.new(0.5, 0, 1, -18)
-	bar.Size = UDim2.fromOffset(PER_ROW * CELL, 0)
-	bar.AutomaticSize = Enum.AutomaticSize.Y
-	bar.BackgroundTransparency = 1
-	bar.Visible = false
-	bar.Parent = gui
-	local layout = Instance.new("UIListLayout")
-	layout.FillDirection = Enum.FillDirection.Horizontal
-	layout.SortOrder = Enum.SortOrder.LayoutOrder
-	layout.Padding = UDim.new(0, 8)
-	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-	layout.Wraps = true
-	layout.Parent = bar
+	local bar = Theme.make("Frame", gui, {
+		Name = "WeaponBar",
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -18),
+		Size = UDim2.fromOffset(PER_ROW * CELL, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		BackgroundTransparency = 1,
+		Visible = false,
+	})
+	Theme.make("UIListLayout", bar, {
+		FillDirection = Enum.FillDirection.Horizontal,
+		SortOrder = Enum.SortOrder.LayoutOrder,
+		Padding = UDim.new(0, CELL - 88),
+		HorizontalAlignment = Enum.HorizontalAlignment.Center,
+		Wraps = true,
+	})
 	-- Con muchas armas la barra se encoge para caber en pantallas pequeñas.
-	local scale = Instance.new("UIScale")
-	scale.Parent = bar
-	local notice = Instance.new("TextLabel")
-	notice.Name = "PickupNotice"
-	notice.AnchorPoint = Vector2.new(0.5, 1)
-	notice.Position = UDim2.new(0.5, 0, 1, -74)
-	notice.Size = UDim2.fromOffset(320, 30)
-	notice.BackgroundTransparency = 1
-	notice.Font = Enum.Font.GothamBold
-	notice.TextSize = 22
-	notice.TextColor3 = gold
-	notice.Visible = false
-	notice.Parent = gui
-	local stroke = Instance.new("UIStroke")
-	stroke.Color = ink
-	stroke.Thickness = 2
-	stroke.Parent = notice
+	local scale = Theme.make("UIScale", bar, {})
+	local notice = Theme.text(gui, 30, {
+		Name = "PickupNotice",
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -138),
+		Size = UDim2.fromOffset(420, 36),
+		TextColor3 = Theme.Gold,
+		Visible = false,
+	})
+	Theme.outline(notice, 3)
 
 	local slots = {}
 	for index in Config.Loadout do
-		local button = Instance.new("TextButton")
-		button.Name = "Slot" .. index
-		button.LayoutOrder = index
-		button.Size = UDim2.fromOffset(132, 46)
-		button.BackgroundColor3 = ink
-		button.Font = Enum.Font.GothamBold
-		button.TextSize = 14
-		local corner = Instance.new("UICorner")
-		corner.CornerRadius = UDim.new(0, 8)
-		corner.Parent = button
-		local outline = Instance.new("UIStroke")
-		outline.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-		outline.Thickness = 2
-		outline.Parent = button
-		button.Parent = bar
-		local touch = Instance.new("InputBinding")
-		touch.UIButton = button
-		touch.Parent = context:WaitForChild("WeaponSlot" .. index)
-		slots[index] = { button = button, outline = outline }
+		slots[index] = createSlot(bar, context, index)
 	end
 
 	local shownCharacter, shownBox
 	local shownAmmo = 0
 	local noticeUntil = 0
-	return function(character)
+	return function(character, touch)
 		bar.Visible = character ~= nil
 		notice.Visible = character ~= nil and os.clock() < noticeUntil
 		if not character then
 			return
 		end
 		local list = Arsenal.slots(character)
-		scale.Scale = math.min(1, gui.AbsoluteSize.X * 0.94 / (math.min(#list, PER_ROW) * CELL))
+		local size = gui.AbsoluteSize
+		scale.Scale = math.min(
+			math.clamp(size.Y / 720, 0.6, 1),
+			size.X * 0.94 / (math.min(#list, PER_ROW) * CELL),
+			#list > PER_ROW and 0.72 or 1
+		)
 		local current = character:GetAttribute("WeaponId")
 		for index, slot in slots do
 			local id = list[index]
@@ -103,12 +129,15 @@ return function(gui, context)
 			if id then
 				local active = id == current
 				local ammo = Arsenal.ammo(character, id)
-				local label = `{KEYS[index] or index}  {Config.Weapons[id].Label}`
-				slot.button.Text = ammo and `{label} ×{ammo}` or label
-				slot.button.BackgroundTransparency = active and 0.1 or 0.5
-				slot.button.TextColor3 = active and white or pale
-				slot.outline.Color = active and gold or pale
-				slot.outline.Transparency = active and 0 or 0.6
+				slot.icon:show(id)
+				slot.name.Text = Config.Weapons[id].Label
+				slot.ammo.Text = ammo and "×" .. ammo or ""
+				slot.ammo.Visible = ammo ~= nil
+				slot.key.Visible = not touch
+				slot.button.BackgroundColor3 = active and Theme.Cream or Theme.Sand
+				slot.button.BackgroundTransparency = active and 0 or 0.25
+				slot.outline.Color = active and Theme.Gold or Theme.Ink
+				slot.outline.Thickness = active and 5 or 3
 			end
 		end
 		-- La munición solo sube al abrir un paquete.

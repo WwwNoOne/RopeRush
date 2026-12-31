@@ -5,6 +5,7 @@ local Shared = game.ReplicatedStorage.Shared
 local Config = require(Shared.Config.Combat)
 local WeaponPath = require(Shared.WeaponPath)
 local Destruction = require(script.Parent.Parent.Destruction.Destruction)
+local Stats = require(script.Parent.Parent.Lobby.Stats)
 local Zones = require(script.Parent.Zones)
 
 local function factor(blast, distance)
@@ -43,7 +44,10 @@ local function hurt(owner, weapon, position)
 				local before = humanoid.Health
 				humanoid:TakeDamage(own and amount * blast.SelfFactor or amount)
 				confirmed = confirmed or (not own and humanoid.Health < before)
-				killed = killed or (not own and humanoid.Health <= 0)
+				if not own and humanoid.Health <= 0 then
+					killed = true
+					Stats.kill(owner, humanoid)
+				end
 			end
 		elseif not humanoid and not part.Anchored and part:IsDescendantOf(workspace.Greybox) then
 			local offset = part.Position - position

@@ -7,6 +7,8 @@ local Teams = game:GetService("Teams")
 local Config = require(game.ReplicatedStorage.Shared.Config.Round)
 local Destruction = require(script.Parent.Parent.Destruction.Destruction)
 local Zones = require(script.Parent.Parent.Weapons.Zones)
+local Lobby = require(script.Parent.Parent.Lobby.Lobby)
+local Stats = require(script.Parent.Parent.Lobby.Stats)
 local Arena = require(script.Parent.Arena)
 local Hill = require(script.Parent.Hill)
 local Pickups = require(script.Parent.Pickups)
@@ -53,7 +55,7 @@ local function pickSpawn(player)
 			return spawns[key][turn[key]]
 		end
 	end
-	return nil -- Sin equipo se usa la aparición neutral del centro.
+	return Lobby.spawn()
 end
 
 local function spawnPlayer(player)
@@ -221,6 +223,9 @@ local function finish(survivor)
 	local winner = survivor or (blue > red and "Blue") or (red > blue and "Red") or "Draw"
 	state:SetAttribute("Winner", winner)
 	state:SetAttribute("Hill", "")
+	for _, player in teams[winner] and teams[winner]:GetPlayers() or {} do
+		Stats.add(player, "Wins", 1)
+	end
 	Pickups.stop()
 	setPhase("Results", Config.Results)
 end
@@ -295,6 +300,7 @@ return function()
 		teams[key] = team
 		spawns[key] = {}
 	end
+	Lobby.start()
 	Arena.start()
 	state:SetAttribute("Needed", needed)
 	state:SetAttribute("Queued", 0)

@@ -18,6 +18,7 @@ task.spawn(require(script.Audio.Music).start)
 task.spawn(require(script.Effects.Zones))
 task.spawn(require(script.Effects.Hill))
 task.spawn(require(script.Effects.Ambience))
+task.spawn(require(script.Effects.Stations))
 local aim = require(script.Input.Aim)
 local Targeting = require(Shared.Grapple.Targeting)
 
@@ -28,8 +29,11 @@ local gui = Instance.new("ScreenGui")
 gui.Name = "RushHUD"
 gui.ResetOnSpawn = false
 gui.IgnoreGuiInset = true
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 gui.Parent = player:WaitForChild("PlayerGui")
-task.spawn(require(script.UI.RoundHud), gui)
+local menu = require(script.UI.Menu)(player)
+task.spawn(require(script.UI.RoundHud), gui, menu)
+require(script.UI.Vitals)(gui, menu)
 require(script.Effects.Pickup)(gui)
 require(script.Audio.Panel)(gui)
 local mint = Color3.fromRGB(80, 255, 222)
@@ -96,8 +100,8 @@ local function button(action, label, right, bottom, size)
 	b.AnchorPoint = Vector2.new(0.5, 0.5)
 	b.Position = UDim2.new(1, -right, 1, -bottom)
 	b.Size = UDim2.fromOffset(size, size)
-	b.Font = Enum.Font.GothamBold
-	b.TextSize = 13
+	b.Font = Enum.Font.FredokaOne
+	b.TextSize = 16
 	b.TextColor3 = Color3.new(1, 1, 1)
 	b.BackgroundColor3 = ink
 	b.BackgroundTransparency = 0.2
@@ -144,7 +148,8 @@ end
 player.CharacterAdded:Connect(faceForward)
 
 RunService:BindToRenderStep("RushAim", Enum.RenderPriority.Camera.Value + 2, function()
-	local touch = Input.PreferredInput == Enum.PreferredInput.Touch
+	local open = menu.isOpen()
+	local touch = Input.PreferredInput == Enum.PreferredInput.Touch and not open
 	hook.Visible = touch
 	float.Visible = touch
 	fireWeapon.Visible = touch
@@ -159,10 +164,10 @@ RunService:BindToRenderStep("RushAim", Enum.RenderPriority.Camera.Value + 2, fun
 		and camera.CameraSubject == humanoid
 	local playing = controlling and not GuiService.MenuIsOpen and not Input:GetFocusedTextBox()
 	local mouse = Input.PreferredInput == Enum.PreferredInput.KeyboardAndMouse
-	local unlocked = mouse and cursorFree
+	local unlocked = mouse and (cursorFree or open)
 	updateViewOffset(camera, humanoid, controlling)
 	setMouseLook(mouse and playing == true and not unlocked, unlocked)
-	if not playing or unlocked then
+	if not playing or unlocked or open then
 		updateWeapon(nil, nil)
 		setWeaponZoom(0)
 		marker.Visible = false

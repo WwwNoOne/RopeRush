@@ -1,6 +1,7 @@
 local showShot = require(script.Parent.Shot)
 local Players = game:GetService("Players")
 local CollectionService = game:GetService("CollectionService")
+local Input = game:GetService("UserInputService")
 local WeaponPath = require(game.ReplicatedStorage.Shared.WeaponPath)
 local WeaponModel = require(game.ReplicatedStorage.Shared.WeaponModel)
 local createBar = require(script.Parent.Parent.UI.WeaponBar)
@@ -174,7 +175,7 @@ return function(gui, crosshair, context)
 		end
 		-- El modelo cambia con la predicción local, sin esperar al servidor.
 		local weaponId = character:GetAttribute("WeaponId")
-		updateBar(character)
+		updateBar(character, Input.PreferredInput == Enum.PreferredInput.Touch)
 		if weaponId ~= shownId then
 			shownId = weaponId
 			WeaponModel.show(character)

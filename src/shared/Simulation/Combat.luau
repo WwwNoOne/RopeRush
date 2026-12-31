@@ -49,7 +49,7 @@ local function discard(character)
 		return
 	end
 	if character:GetAttribute("WeaponId") == box then
-		character:SetAttribute("WeaponId", Config.Loadout[1])
+		character:SetAttribute("WeaponId", Arsenal.base(character))
 	end
 	character:SetAttribute("WeaponBox", nil)
 	character:SetAttribute("WeaponAmmo", nil)

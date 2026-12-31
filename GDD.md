@@ -54,7 +54,7 @@ El proyecto se inspira en las mecánicas generales de los juegos arcade de comba
 
 ### 3.1 Ciclo de sesión
 
-1. El jugador entra a un lobby sencillo.
+1. El jugador entra a un lobby con parkour para la espera, tablas de clasificación (victorias, eliminaciones y puntos en zona) y puestos con un círculo que abren el inventario, para equipar un arma, y la tienda, todavía sin hacer.
 2. Se une a una partida disponible.
 3. Aparece en el escenario con el gancho y armamento básico (equipamiento inicial propuesto).
 4. Se desplaza por el mapa para disputar la zona de control.
@@ -128,7 +128,7 @@ En el aire, la pulsación abre una ventana de 0,8 s al 15 % de gravedad y conser
 
 **Arsenal.** Se toman las mecánicas de Annelids, con nombres, modelos y valores propios. Dos categorías:
 
-- **Equipables:** se eligen fuera de la partida.
+- **Equipables:** se eligen fuera de la partida. Todos empiezan con el misil, la Uzi y la granada; las demás se compran en la tienda.
 - **Solo de paquete:** aparecen al azar en el mapa y no se pueden equipar fuera.
 
 Las armas que matan de un golpe entran en el juego: unas exigen precisión y otras solo salen en paquetes. Falta repartir cada arma entre las dos categorías.
@@ -377,6 +377,15 @@ El MVP es una versión jugable de principio a fin, no una versión completa de t
 - [ ] Incorporar una entrada sencilla a la partida, HUD y pantalla de resultados.
 - [ ] Reiniciar el mapa y permitir una segunda partida sin recargar manualmente el juego.
 
+### Próximas tareas (31/12/2026)
+
+- [ ] Definir la economía de la tienda: moneda, cómo se gana y precios.
+- [ ] Mejorar el gancho.
+- [ ] Probar y ajustar los ocho mapas.
+- [ ] Plantear otros modos de juego.
+- [ ] Añadir un sistema de votación en el lobby.
+- [ ] Pulir el combate y el sistema de armas.
+
 ### Fase 4 — Validación y lanzamiento
 
 - [ ] Realizar pruebas multijugador y en dispositivos móviles.
@@ -414,11 +423,15 @@ El MVP es una versión jugable de principio a fin, no una versión completa de t
 | Configuración inicial de armas | Por validar; paquetes durante la partida confirmados. |
 | Sensación del gancho | Ajustar mediante prototipos, no fijar valores por adelantado. |
 | Tipo y granularidad de destrucción | Decidido tras medir: corte recto sobre piezas grandes, en pasos de 2 studs. |
-| Progresión, tienda y monetización | Pendiente; no bloquear el MVP por estas decisiones. |
+| Progresión, tienda y monetización | De inicio, misil, Uzi y granada; las demás armas se compran. Faltan la moneda y los precios. |
+| Otros modos de juego | Por plantear. |
+| Votación en el lobby | Pedida. Falta concretar si se vota el mapa, el modo o ambos. |
 | Número máximo de jugadores | Por determinar según rendimiento y diversión. |
 
 ### Cambios
 
+- **31/12/2026.** Inventario para equipar un arma antes de la partida. De inicio, misil, Uzi y granada; las demás se compran. La tienda, donde se comprarán armas, queda como hueco en obras. Interfaz nueva con marcador líquido.
+- **31/12/2026.** Lobby con parkour, tres tablas de clasificación y puestos de armas y tienda. Los menús quedan para después.
 - **31/12/2026.** Aprobados la explosión y la estela del Misil como referencia para continuar con los efectos del arsenal.
 - **31/12/2026.** El estilo dibujado de la Molotov pasa a ser la referencia de todos los efectos, en lugar del Misil.
 - **30/12/2026.** Aprobado el modelo de Misil como referencia visual para las otras 21 armas, con prioridad al rendimiento.

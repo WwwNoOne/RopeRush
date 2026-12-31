@@ -47,6 +47,10 @@ Se edita en `scripts/build-greybox.luau` y se regenera con `lune run scripts/bui
 
 Se editan en `src/server/Maps`, un módulo por mapa. No hay que regenerar nada: el servidor los construye en cada ronda.
 
+## Sala de espera
+
+Se edita en `src/server/Lobby/Layout.luau`, con las mismas piezas que los mapas de ronda.
+
 ## Assets y credenciales
 
 - `scripts/upload-asset.sh --check` comprueba la clave; `scripts/upload-asset.sh <archivo>` sube el archivo.

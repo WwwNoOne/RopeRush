@@ -6,6 +6,7 @@ local Shared = game.ReplicatedStorage.Shared
 local Config = require(Shared.Config.Combat)
 local WeaponPath = require(Shared.WeaponPath)
 local Projectiles = require(Shared.Simulation.Projectiles)
+local Stats = require(script.Parent.Parent.Lobby.Stats)
 local Zones = {}
 
 local TICK = 0.25 -- Segundos entre daños.
@@ -142,6 +143,7 @@ local function burn(player, params)
 			shooter:SetAttribute("WeaponHitAt", time())
 			if humanoid.Health <= 0 then
 				shooter:SetAttribute("WeaponKillAt", time())
+				Stats.kill(hit.owner, humanoid)
 			end
 		end
 	end

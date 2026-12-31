@@ -16,6 +16,62 @@ Historial del proyecto, con lo más reciente arriba. No se reescriben entradas a
 
 ---
 
+## 31/12/2026 — Lista de tareas pendientes (Claude Code)
+
+**Pedido por el usuario:** anotar la economía de la tienda, mejoras al gancho, probar y ajustar los mapas, plantear otros modos de juego, un sistema de votación en el lobby y pulir el combate y las armas. Están en `MEMORY.md` y en `GDD.md`, sección 11. No se ha programado ninguna.
+
+## 31/12/2026 — Tres armas de inicio (Claude Code)
+
+**Decisión del usuario:** por defecto solo se pueden equipar el misil, la Uzi y la granada. Las demás se compran.
+
+**Implementado:** lista `Starter` en `Config/Inventory.luau` y `Arsenal.owned`, que usan el servidor y el menú. Las otras 19 salen oscurecidas, con candado y «Se compra en la tienda». Si la elección guardada está bloqueada, se vuelve al misil. Los paquetes siguen dando cualquier arma de su lista.
+
+**Probado:** en Studio con un jugador. Se equipan las tres de inicio, el servidor rechaza las bloqueadas y una elección antigua bloqueada vuelve al misil. StyLua, Selene y Rojo pasan.
+
+**Pendiente:** decidir la moneda y los precios para hacer la tienda. Mientras no exista, las 19 solo se consiguen en paquetes.
+
+## 31/12/2026 — Inventario, tienda en obras e interfaz nueva (Claude Code)
+
+**Implementado:**
+- `src/server/Lobby/Inventory.luau`: arma equipada de cada jugador. Valida la petición del cliente (`EquipWeapon`), la publica en el atributo `Equipped`, la cambia en la mano y la guarda en `Inventory` con clave `User_<id>`. En plena ronda no se puede cambiar.
+- `Arsenal.base`: la partida usa el arma equipada en vez del misil fijo, sin límite de munición. Los paquetes no dan la que ya se lleva. En la sala se lleva solo la equipada; todas a la vez, en la zona de pruebas (`WeaponAll`).
+- Cliente, en `src/client/UI`: `Theme` (estilo común), `Liquid` (barra líquida), `WeaponIcon` (modelo 3D del arma), `Menu` (abre y cierra según el puesto), `Inventory`, `Shop`, `CloseButton` y `Vitals` (vida y teclas). `RoundHud` y `WeaponBar` rehechos.
+- `src/shared/Config/Inventory.luau`: descripción de cada arma. Los números de la ficha salen de `Config/Combat`.
+
+**Decisiones del usuario:** menú de inventario para equipar cada arma, tienda como hueco negro de «work in progress» con una interrogación, donde más adelante se comprarán armas, barra de la partida que parezca un líquido llenándose y mejora del resto de la interfaz. Las decisiones siguientes son de Claude Code: una sola arma equipada, todas disponibles hasta que haya tienda, guardar la elección, llevar solo la equipada en la sala y seguir el estilo de `VAIVÉN_ Arena de ganchos.png`.
+
+**Errores y soluciones:**
+- `rojo serve` estaba parado y Studio tenía el código anterior → se arrancó y se reconectó el plugin.
+- El borde del líquido se veía escalonado → franjas de 1 px sobre un cuerpo con esquinas suaves.
+- El «?» salía pequeño porque el motor limita la letra a 100 → `UIScale`.
+- Clics de prueba que no acertaban: `user_mouse_input` mide desde debajo de la barra superior (58 px), y con un móvil simulado se desvía en horizontal.
+
+**Probado:** en Studio con un jugador. Con ratón: elegir, equipar, cerrar y jugar la ronda con esa arma. Vaciar el arma de un paquete puesta a mano y volver a la equipada. El servidor rechaza cambios en ronda y claves falsas. La elección se conserva al volver a entrar. En un Galaxy A06 simulado (800×360): menús, toques y HUD. El menú se cierra al salir andando. 16,7 ms de media y 19,4 ms el peor fotograma. StyLua, Selene y Rojo pasan.
+
+**Pendiente:** visto bueno del usuario, mando, móvil real, varios jugadores y equilibrio de las armas fuertes sin límite de munición.
+
+## 31/12/2026 — Sala de espera con parkour, tablas y puestos (Claude Code)
+
+**Implementado:**
+- `src/server/Lobby/Layout.luau`: isla flotante hecha con `Maps/Kit`. Plaza con la entrada `JUGAR`, tres tablas, puestos de armas y de tienda con círculo, y parkour en espiral de cuatro tramos (saltos, paredes, gancho y torre con planeo).
+- `Lobby.luau`: apariciones, puntos de control, regreso al caer y protección contra el daño dentro de la sala.
+- `Stats.luau` y `Boards.luau`: victorias, eliminaciones a rivales y puntos en zona, guardados en tres almacenes ordenados (`Ranking_Wins`, `Ranking_Kills`, `Ranking_Points`) con clave `User_<id>`. Diez puestos por tabla, renovados cada 60 s. En Studio se usan almacenes aparte con el prefijo `Prueba_`.
+- `src/client/Effects/Stations.luau`: enciende el círculo y publica el atributo `Station` en el jugador. `RoundHud` avisa de «próximamente».
+- `src/shared/Config/Lobby.luau`: valores. `RoundService` hace aparecer en la sala a quien no tiene equipo.
+- El greybox queda solo para pruebas: se entra desde un círculo naranja que solo existe en Studio.
+
+**Decisiones del usuario:** pidió la sala con parkour para la espera, tablas de más victorias, más eliminaciones y más puntos en zona con un modelo de la toolbox, y puestos con círculos para los menús de armas y tienda, sin hacer aún los menús. El diseño, el guardado, la protección contra el daño y los puntos de control los decidió Claude Code.
+
+**Modelo de la toolbox:** `5352156968`, «Time Played Leaderboard», de RenanMSV, gratuito. Se reconstruyen sus piezas por código, sin sus scripts y sin la estatua del primer puesto.
+
+**Errores y soluciones:**
+- El arco tapaba las tablas laterales y el texto se pisaba con la del centro → tablas más abiertas y cartel en el arco.
+- El círculo encendido deslumbraba → más transparente.
+
+**Probado:** en Studio con un jugador, por tramos: parkour completo con teclado, caída con regreso al punto de control, planeo hasta la plaza, los dos puestos, el paso a la zona de pruebas y una ronda con victoria y puntos guardados. Con dos clientes: un cohete no daña en la sala y una eliminación en la ronda se guarda una vez. 16,7 ms de media y 20 ms el peor fotograma. StyLua, Selene y Rojo pasan. El fondo redondo de las fotos se añadió después y no se ha vuelto a mirar.
+
+**Pendiente:** visto bueno del usuario, menús de armas y tienda, táctil, mando y las tablas en el juego publicado.
+
 ## 31/12/2026 — Sonidos de puntos de colina y de eliminación (Claude Code)
 
 **Implementado:** en `src/shared/Config/Sounds.luau`, `HillPoint` (nuevo) usa el audio `puntoszona` y `Kill`, el audio `kill`. `HillPoint` suena cada 10 puntos del equipo del jugador y sube de tono. `Point` queda para entrar en la partida y para el empate.

@@ -1,6 +1,7 @@
 -- Colina: quién la ocupa y cuántos puntos da. RoundService llama a `step` en cada paso.
 local Players = game:GetService("Players")
 local Config = require(game.ReplicatedStorage.Shared.Config.Round)
+local Stats = require(script.Parent.Parent.Lobby.Stats)
 local Arena = require(script.Parent.Arena)
 
 local Hill = {}
@@ -64,6 +65,11 @@ function Hill.step(state, teams, elapsed)
 	if points > 0 then
 		held[owner] -= points * Config.PointTime
 		state:SetAttribute(owner, math.min(state:GetAttribute(owner) + points, Config.Goal))
+		for _, player in teams[owner]:GetPlayers() do
+			if occupied(player) then
+				Stats.add(player, "Points", points)
+			end
+		end
 	end
 	return state:GetAttribute(owner) >= Config.Goal
 end

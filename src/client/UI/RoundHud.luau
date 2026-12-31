@@ -2,96 +2,103 @@
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local Config = require(game.ReplicatedStorage.Shared.Config.Round)
-local ink = Color3.fromRGB(18, 31, 54)
-local white = Color3.new(1, 1, 1)
-local gold = Color3.fromRGB(255, 185, 69)
-local dim = Color3.fromRGB(205, 212, 226)
-
-local function text(parent, name, size, textSize)
-	local item = Instance.new("TextLabel")
-	item.Name = name
-	item.Size = size
-	item.BackgroundTransparency = 1
-	item.Font = Enum.Font.GothamBold
-	item.TextSize = textSize
-	item.TextColor3 = white
-	item.Text = ""
-	item.Parent = parent
-	return item
-end
-
-local function outlined(item)
-	local stroke = Instance.new("UIStroke")
-	stroke.Color = ink
-	stroke.Thickness = 2
-	stroke.Parent = item
-	return item
-end
+local Theme = require(script.Parent.Theme)
+local Liquid = require(script.Parent.Liquid)
+local white = Theme.White
+local gold = Theme.Gold
+local TANK = Vector2.new(250, 54)
+local TIMER = Vector2.new(142, 62)
+local OVERLAP = 12 -- El reloj pisa el borde de los dos depósitos.
+local WIDTH = TANK.X * 2 + TIMER.X - OVERLAP * 2
 
 local function clock(seconds)
 	return string.format("%d:%02d", seconds // 60, seconds % 60)
 end
 
-return function(gui)
+-- Depósito de un equipo: se llena hacia el reloj a medida que suma puntos.
+local function createTank(bar, key, team, right)
+	local card, stroke = Theme.card("Frame", bar, TANK.Y / 2, {
+		Name = key,
+		AnchorPoint = Vector2.new(right and 1 or 0, 0.5),
+		Position = UDim2.fromScale(right and 1 or 0, 0.5),
+		Size = UDim2.fromOffset(TANK.X, TANK.Y),
+		BackgroundColor3 = team.Color:Lerp(Theme.Ink, 0.75),
+	})
+	local liquid = Liquid.new(card, {
+		Width = TANK.X,
+		Height = TANK.Y,
+		Radius = TANK.Y / 2,
+		Color = team.Color,
+		Mirror = right,
+	})
+	local name = Theme.text(card, 22, {
+		Name = "Team",
+		Position = UDim2.fromOffset(right and 118 or 22, 0),
+		Size = UDim2.new(0, 110, 1, 0),
+		Text = team.Name:upper(),
+		TextColor3 = white,
+		TextXAlignment = right and Enum.TextXAlignment.Right or Enum.TextXAlignment.Left,
+		ZIndex = 2,
+	})
+	Theme.outline(name)
+	local points = Theme.text(card, 36, {
+		Name = "Points",
+		Position = UDim2.fromOffset(right and 22 or TANK.X - 112, 0),
+		Size = UDim2.new(0, 90, 1, 0),
+		TextColor3 = white,
+		TextXAlignment = right and Enum.TextXAlignment.Left or Enum.TextXAlignment.Right,
+		ZIndex = 2,
+	})
+	Theme.outline(points, 3)
+	return { stroke = stroke, liquid = liquid, points = points }
+end
+
+return function(gui, menu)
 	local player = Players.LocalPlayer
 	local state = game.ReplicatedStorage:WaitForChild("RoundState")
-	local bar = Instance.new("Frame")
-	bar.Name = "Round"
-	bar.AnchorPoint = Vector2.new(0.5, 0)
-	bar.Position = UDim2.new(0.5, 0, 0, 10)
-	bar.Size = UDim2.fromOffset(276, 42)
-	bar.BackgroundTransparency = 1
-	bar.Parent = gui
-	local layout = Instance.new("UIListLayout")
-	layout.FillDirection = Enum.FillDirection.Horizontal
-	layout.SortOrder = Enum.SortOrder.LayoutOrder
-	layout.Padding = UDim.new(0, 6)
-	layout.Parent = bar
+	local bar = Theme.make("Frame", gui, {
+		Name = "Round",
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 12),
+		Size = UDim2.fromOffset(WIDTH, TIMER.Y),
+		BackgroundTransparency = 1,
+	})
+	local barScale = Theme.fit(bar, gui, 1200, 620)
+	local tanks = {
+		Blue = createTank(bar, "Blue", Config.Teams.Blue, false),
+		Red = createTank(bar, "Red", Config.Teams.Red, true),
+	}
+	local timer = Theme.card("TextLabel", bar, 18, {
+		Name = "Time",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(TIMER.X, TIMER.Y),
+		Font = Theme.Font,
+		TextSize = 34,
+		ZIndex = 3,
+	})
 
-	local function box(name, order, color)
-		local item = text(bar, name, UDim2.fromOffset(88, 42), 20)
-		item.LayoutOrder = order
-		item.BackgroundTransparency = 0.15
-		item.BackgroundColor3 = color
-		local corner = Instance.new("UICorner")
-		corner.CornerRadius = UDim.new(0, 8)
-		corner.Parent = item
-		local stroke = Instance.new("UIStroke")
-		stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-		stroke.Color = white
-		stroke.Thickness = 2
-		stroke.Enabled = false
-		stroke.Parent = item
-		return item, stroke
-	end
-	-- Barra al pie del marcador: cuánto falta para la meta.
-	local function progress(item)
-		local track = Instance.new("Frame")
-		track.Name = "Progress"
-		track.Position = UDim2.new(0, 8, 1, -9)
-		track.Size = UDim2.new(1, -16, 0, 4)
-		track.BackgroundColor3 = ink
-		track.BackgroundTransparency = 0.5
-		track.BorderSizePixel = 0
-		track.Parent = item
-		local fill = Instance.new("Frame")
-		fill.BackgroundColor3 = white
-		fill.BorderSizePixel = 0
-		fill.Parent = track
-		return fill
-	end
-	local scores, own, fills = {}, {}, {}
-	scores.Blue, own.Blue = box("Blue", 1, Config.Teams.Blue.Color)
-	local timer = box("Time", 2, ink)
-	scores.Red, own.Red = box("Red", 3, Config.Teams.Red.Color)
-	for key, label in scores do
-		fills[key] = progress(label)
-	end
-
-	local hint = outlined(text(gui, "RoundHint", UDim2.new(1, 0, 0, 24), 17))
-	hint.Position = UDim2.fromOffset(0, 58)
-	local title = outlined(text(gui, "RoundTitle", UDim2.new(1, 0, 0, 60), 40))
-	title.Position = UDim2.fromScale(0, 0.22)
+	-- Aviso en una píldora que se ajusta al texto.
+	local hint = Theme.card("TextLabel", gui, 16, {
+		Name = "RoundHint",
+		AnchorPoint = Vector2.new(0.5, 0),
+		Size = UDim2.fromOffset(0, 32),
+		AutomaticSize = Enum.AutomaticSize.X,
+		Font = Theme.Font,
+		TextSize = 18,
+	})
+	Theme.make("UIPadding", hint, {
+		PaddingLeft = UDim.new(0, 18),
+		PaddingRight = UDim.new(0, 18),
+	})
+	Theme.fit(hint, gui, 1000, 560)
+	local title = Theme.text(gui, 52, {
+		Name = "RoundTitle",
+		Position = UDim2.fromScale(0, 0.22),
+		Size = UDim2.new(1, 0, 0, 70),
+	})
+	Theme.outline(title, 4)
+	local wasActive = false
 
 	local function result()
 		local winner = state:GetAttribute("Winner")
@@ -110,14 +117,14 @@ return function(gui)
 		end
 		local team = Config.Teams[owner]
 		if not team then
-			return `Toma la colina. Gana quien llegue a {Config.Goal}`, dim
+			return `Toma la colina. Gana quien llegue a {Config.Goal}`, Theme.Cream
 		elseif player.Team and player.Team.Name == team.Name then
 			return "Tu equipo controla la colina", team.Color
 		end
 		return `El equipo {team.Name} controla la colina`, team.Color
 	end
 
-	RunService.RenderStepped:Connect(function()
+	RunService.RenderStepped:Connect(function(dt)
 		local phase = state:GetAttribute("Phase")
 		local now = workspace:GetServerTimeNow()
 		local left = math.max(0, math.ceil((state:GetAttribute("EndsAt") or now) - now))
@@ -126,17 +133,25 @@ return function(gui)
 		bar.Visible = active
 		if active then
 			timer.Text = phase == "Playing" and clock(left) or "Fin"
-			timer.TextColor3 = phase == "Playing" and left <= 30 and gold or white
-			for key, label in scores do
+			timer.TextColor3 = phase == "Playing" and left <= 30 and Theme.Coral or Theme.Ink
+			for key, tank in tanks do
 				local points = state:GetAttribute(key) or 0
-				label.Text = tostring(points)
-				fills[key].Size = UDim2.fromScale(points / Config.Goal, 1)
-				own[key].Enabled = player.Team ~= nil and player.Team.Name == Config.Teams[key].Name
+				local mine = player.Team ~= nil and player.Team.Name == Config.Teams[key].Name
+				tank.points.Text = tostring(points)
+				tank.stroke.Color = mine and white or Theme.Ink
+				tank.stroke.Thickness = mine and 4 or 3
+				if not wasActive then
+					tank.liquid:snap(points / Config.Goal)
+				end
+				-- El equipo que controla la colina agita su depósito.
+				local owner = state:GetAttribute("Hill") == key
+				tank.liquid:step(dt, points / Config.Goal, owner and 0.7 or 0)
 			end
 		end
+		wasActive = active
 
 		local respawnAt = player:GetAttribute("RespawnAt")
-		local message, messageColor = "", white
+		local message, messageColor = "", Theme.Cream
 		local big, color = "", white
 		if phase == "Results" and joined then
 			big, color = result()
@@ -156,9 +171,10 @@ return function(gui)
 		elseif phase == "Countdown" then
 			message = `Mapa: {state:GetAttribute("Map")}`
 		end
-		hint.Position = UDim2.fromOffset(0, active and 58 or 14)
+		hint.Position = UDim2.new(0.5, 0, 0, active and 24 + TIMER.Y * barScale.Scale or 16)
+		hint.Visible = message ~= "" and not menu.isOpen()
 		hint.Text = message
-		hint.TextColor3 = messageColor
+		hint.BackgroundColor3 = messageColor
 		title.Text = big
 		title.TextColor3 = color
 	end)

@@ -1,7 +1,7 @@
 -- Segundos, studs y puntos de salud. El servidor elige la definición equipada.
 return {
-	-- La primera es el arma básica de la partida. Fuera de ella se llevan todas, en
-	-- este orden de ranuras. Las de los paquetes están en Config/Pickups.
+	-- Todo el arsenal, en el orden de las ranuras de la zona de pruebas. Las que se tienen
+	-- al empezar están en Config/Inventory y las de los paquetes, en Config/Pickups.
 	Loadout = {
 		"Rocket",
 		"Grenade",

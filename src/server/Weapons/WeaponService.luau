@@ -3,6 +3,8 @@ local RunService = game:GetService("RunService")
 local WeaponPath = require(game.ReplicatedStorage.Shared.WeaponPath)
 local WeaponModel = require(game.ReplicatedStorage.Shared.WeaponModel)
 local Config = require(game.ReplicatedStorage.Shared.Config.Combat)
+local Inventory = require(script.Parent.Parent.Lobby.Inventory)
+local Stats = require(script.Parent.Parent.Lobby.Stats)
 local Zones = require(script.Parent.Zones)
 
 -- Modelos provisionales. Todos se montan al aparecer y solo se ve el equipado.
@@ -320,9 +322,11 @@ local function equip(player, character)
 		local body = mount(hand, hand, id, model.Body)
 		mount(hand, body, "Muzzle", model.Muzzle)
 	end
-	-- En la partida solo se aparece con el arma básica. El resto sale de los paquetes.
+	-- Se aparece con el arma del inventario. El resto sale de los paquetes.
+	local id = Inventory.equipped(player)
 	character:SetAttribute("WeaponMatch", player.Team ~= nil or nil)
-	character:SetAttribute("WeaponId", Config.Loadout[1])
+	character:SetAttribute("WeaponBase", id)
+	character:SetAttribute("WeaponId", id)
 	WeaponModel.show(character)
 end
 
@@ -381,6 +385,7 @@ local function resolveShot(player, character, shotAt)
 			character:SetAttribute("WeaponHitAt", shotAt)
 			if victim.Health <= 0 then
 				character:SetAttribute("WeaponKillAt", shotAt)
+				Stats.kill(player, victim)
 			end
 		end
 	end

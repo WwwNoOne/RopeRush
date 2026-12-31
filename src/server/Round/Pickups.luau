@@ -4,6 +4,7 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local Config = require(game.ReplicatedStorage.Shared.Config.Pickups)
 local Combat = require(game.ReplicatedStorage.Shared.Config.Combat)
+local Arsenal = require(game.ReplicatedStorage.Shared.Arsenal)
 local Arena = require(script.Parent.Arena)
 
 local Pickups = {}
@@ -49,7 +50,13 @@ local function spawnCrate()
 end
 
 local function give(character)
-	local id = contents[random:NextInteger(1, #contents)]
+	-- El arma equipada no sale: ya la lleva sin límite.
+	local options = table.clone(contents)
+	local base = table.find(options, Arsenal.base(character))
+	if base then
+		table.remove(options, base)
+	end
+	local id = options[random:NextInteger(1, #options)]
 	local old = character:GetAttribute("WeaponBox")
 	character:SetAttribute("WeaponBox", id)
 	character:SetAttribute("WeaponAmmo", Config.Contents[id])
