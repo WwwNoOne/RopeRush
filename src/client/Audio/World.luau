@@ -70,7 +70,7 @@ local function round()
 		state:GetAttributeChangedSignal(key):Connect(function()
 			local points = state:GetAttribute(key) or 0
 			if key == team() and points > 0 and points % Config.PointEvery == 0 then
-				Mixer.play("Point", nil, true, 1 + 0.4 * points / Round.Goal)
+				Mixer.play("HillPoint", nil, true, 1 + 0.4 * points / Round.Goal)
 			end
 		end)
 	end
