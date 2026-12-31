@@ -20,7 +20,7 @@ local function hurt(owner, weapon, position)
 	end
 	local shooter = owner and owner.Character
 	local seen = {}
-	local confirmed = false
+	local confirmed, killed = false, false
 	for _, part in workspace:GetPartBoundsInRadius(position, blast.Radius) do
 		local model = part:FindFirstAncestorOfClass("Model")
 		local humanoid = model and model:FindFirstChildOfClass("Humanoid")
@@ -43,6 +43,7 @@ local function hurt(owner, weapon, position)
 				local before = humanoid.Health
 				humanoid:TakeDamage(own and amount * blast.SelfFactor or amount)
 				confirmed = confirmed or (not own and humanoid.Health < before)
+				killed = killed or (not own and humanoid.Health <= 0)
 			end
 		elseif not humanoid and not part.Anchored and part:IsDescendantOf(workspace.Greybox) then
 			local offset = part.Position - position
@@ -54,6 +55,9 @@ local function hurt(owner, weapon, position)
 	end
 	if confirmed and shooter then
 		shooter:SetAttribute("WeaponHitAt", time())
+		if killed then
+			shooter:SetAttribute("WeaponKillAt", time())
+		end
 	end
 end
 

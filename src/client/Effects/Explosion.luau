@@ -6,11 +6,14 @@ local Shared = game.ReplicatedStorage.Shared
 local Combat = require(Shared.Config.Combat)
 local Config = require(Shared.Config.Destruction)
 local Projectiles = require(Shared.Simulation.Projectiles)
-local TEXTURES = "rbxasset://textures/particles/"
-local BOOM = "rbxasset://sounds/impact_explosion_03.mp3"
+local Sounds = require(Shared.Config.Sounds)
+local Mixer = require(script.Parent.Parent.Audio.Mixer)
 local AWAY = CFrame.new(0, 5000, 0)
 local UP = Vector3.yAxis
-local rgb = Color3.fromRGB
+local Pool = require(script.Parent.EffectPool)
+local Fire = require(script.Parent.CelFire)
+local Wave = require(script.Parent.Shockwave)
+local profileFor = require(script.Parent.BurstProfiles)
 local folder = Instance.new("Folder")
 folder.Name = "ExplosionEffects"
 
@@ -29,113 +32,105 @@ local function visual(name)
 	return part
 end
 
-local function curve(...)
-	local keys = {}
-	for index, pair in { ... } do
-		keys[index] = NumberSequenceKeypoint.new(pair[1], pair[2])
-	end
-	return NumberSequence.new(keys)
-end
-
-local function emitter(parent, properties)
-	local item = Instance.new("ParticleEmitter")
-	item.Enabled = false
-	item.SpreadAngle = Vector2.new(180, 180)
-	item.Rotation = NumberRange.new(0, 360)
-	for name, value in properties do
-		item[name] = value
-	end
-	item.Parent = parent
-	return item
-end
-
-----------------------------------------------------------------------
--- Focos de explosión
-----------------------------------------------------------------------
-local function createBurst()
+local function createBurst(profile)
 	local part = visual("Burst")
 	part.Transparency = 1
 	part.Size = Vector3.one
 	local flash = visual("Flash")
 	flash.Shape = Enum.PartType.Ball
 	flash.Material = Enum.Material.Neon
-	flash.Color = rgb(255, 190, 110)
+	flash.Color = profile.Flash
 	flash.Transparency = 1
 	local light = Instance.new("PointLight")
-	light.Color = rgb(255, 176, 92)
-	light.Range = 30
+	light.Color = profile.Light
+	light.Range = profile.Range
+	light.Shadows = false
 	light.Enabled = false
 	light.Parent = part
-	local sound = Instance.new("Sound")
-	sound.SoundId = BOOM
-	sound.Volume = 0.9
-	sound.RollOffMinDistance = 22
-	sound.RollOffMaxDistance = 320
-	sound.Parent = part
-	return {
-		part = part,
-		flash = flash,
-		light = light,
-		sound = sound,
-		age = 1,
-		size = 1,
-		fire = emitter(part, {
-			Texture = TEXTURES .. "explosion01_core_main.dds",
-			LightEmission = 1,
-			LightInfluence = 0,
-			Lifetime = NumberRange.new(0.18, 0.38),
-			Speed = NumberRange.new(6, 26),
-			Drag = 6,
-			Size = curve({ 0, 3 }, { 0.35, 8 }, { 1, 5 }),
-			Transparency = curve({ 0, 0 }, { 0.5, 0.3 }, { 1, 1 }),
-			Color = ColorSequence.new(rgb(255, 214, 150), rgb(180, 50, 20)),
-		}),
-		smoke = emitter(part, {
-			Texture = TEXTURES .. "smoke_main.dds",
-			Lifetime = NumberRange.new(0.9, 1.9),
-			Speed = NumberRange.new(8, 24),
-			Drag = 4.5,
-			Acceleration = Vector3.new(0, 4, 0),
-			Size = curve({ 0, 3 }, { 0.3, 8 }, { 1, 12 }),
-			Transparency = curve({ 0, 0.35 }, { 0.4, 0.6 }, { 1, 1 }),
-			Color = ColorSequence.new(rgb(92, 84, 78)),
-		}),
-		dust = emitter(part, {
-			Texture = TEXTURES .. "smoke_main.dds",
-			Lifetime = NumberRange.new(0.7, 1.4),
-			Speed = NumberRange.new(18, 40),
-			Drag = 5,
-			SpreadAngle = Vector2.new(65, 65),
-			Size = curve({ 0, 2 }, { 1, 9 }),
-			Transparency = curve({ 0, 0.4 }, { 1, 1 }),
-		}),
-		sparks = emitter(part, {
-			Texture = TEXTURES .. "fire_sparks_main.dds",
-			LightEmission = 1,
-			LightInfluence = 0,
-			Lifetime = NumberRange.new(0.35, 0.8),
-			Speed = NumberRange.new(40, 85),
-			Drag = 2,
-			Acceleration = Vector3.new(0, -70, 0),
-			Orientation = Enum.ParticleOrientation.VelocityParallel,
-			Size = curve({ 0, 0.7 }, { 1, 0 }),
-			Color = ColorSequence.new(rgb(255, 200, 110)),
-		}),
-	}
+
+	local layers = {}
+	for i, layer in profile.Layers do
+		layers[i] = Pool.emitter(part, layer.Name, layer.Props)
+	end
+	return { part = part, flash = flash, light = light, layers = layers }
 end
 
-----------------------------------------------------------------------
--- Escombros: movimiento propio con un rayo por pieza. No entran en la física
--- predicha, así que no pueden desviar al jugador ni provocar correcciones.
-----------------------------------------------------------------------
+local function resetBurst(slot)
+	Fire.clear(slot)
+	slot.flash.Transparency = 1
+	if slot.ring then
+		slot.ring.Transparency = 1
+	end
+	if slot.light.Enabled then
+		slot.light.Enabled = false
+		Pool.light(false)
+	end
+	for _, channel in slot.layers do
+		Pool.expire(channel, os.clock(), true)
+	end
+end
+local bursts = Pool.new(Pool.limits.BurstSlots, createBurst, resetBurst)
+
+-- Las capas arrancan en distintos momentos. Cada foco guarda su propio reloj,
+-- incluso si otras explosiones llegan entre dos fotogramas.
+local function updateBurst(slot, now)
+	-- Al congelar las partículas en Studio, conservar también el aro y el destello.
+	if RunService:IsStudio() and slot.layers[1].object.TimeScale == 0 then
+		return true
+	end
+	local age = now - slot.start
+	Wave.draw(slot, age)
+	local profile = slot.profile
+	if slot.flash.Transparency < 1 then
+		local t = math.min(1, age / profile.FlashTime)
+		slot.flash.Size = Vector3.one * slot.size * (1 - 0.7 * (1 - t) ^ 3)
+		slot.flash.Transparency = 0.38 + 0.62 * t
+	end
+	if slot.light.Enabled then
+		if age >= profile.LightTime then
+			Pool.light(false)
+			slot.light.Enabled = false
+		else
+			slot.light.Brightness = profile.Brightness * (1 - age / profile.LightTime) ^ 2
+		end
+	end
+	local active = false
+	for i, layer in profile.Layers do
+		local channel = slot.layers[i]
+		Pool.expire(channel, now, false)
+		if not channel.sent and age >= layer.Delay then
+			channel.sent = true
+			Pool.emit(
+				channel,
+				now,
+				math.ceil(layer.Count[slot.tier] * (profile.Amount or slot.power)),
+				slot.priority
+			)
+		end
+		if not channel.sent or channel.live > 0 then
+			active = true
+		end
+	end
+	return active or age < profile.Wave.Time or age < profile.LightTime
+end
 local debris, cursor = {}, 0
 local ground = RaycastParams.new()
 ground.FilterType = Enum.RaycastFilterType.Exclude
 ground.RespectCanCollide = true
 
-local function throw(position, color, material, center, normal)
-	cursor = cursor % Config.Debris.Max + 1
+local function throw(position, color, material, center, normal, priority)
+	for _ = 1, Pool.limits.Debris do
+		cursor = cursor % Pool.limits.Debris + 1
+		local current = debris[cursor]
+		if priority or current.life <= 0 or not current.priority then
+			break
+		end
+	end
 	local item = debris[cursor]
+	if not priority and item.life > 0 and item.priority then
+		return
+	end
+	item.priority = priority
 	local side = 0.45 + math.random() ^ 2 * 1.5
 	item.size =
 		Vector3.new(side, side * (0.6 + math.random() * 0.6), side * (0.6 + math.random() * 0.6))
@@ -189,17 +184,16 @@ end
 
 -- La pared sigue entera en este cliente cuando empieza el efecto: el corte del
 -- servidor llega después. De ella salen el color y la posición de los escombros.
-local function shatter(center, normal, radius)
+local function shatter(center, normal, radius, maxCount, priority)
 	local parts = {}
 	for _, part in workspace:GetPartBoundsInRadius(center, radius) do
 		if CollectionService:HasTag(part, Config.Tag) then
 			table.insert(parts, part)
 		end
 	end
-	local color
 	local count = 0
-	for _ = 1, Config.Debris.PerExplosion * 5 do
-		if #parts == 0 or count >= Config.Debris.PerExplosion then
+	for _ = 1, maxCount * 5 do
+		if #parts == 0 or count >= maxCount then
 			break
 		end
 		local offset = Vector3.new(math.random(), math.random(), math.random()) * 2 - Vector3.one
@@ -214,14 +208,13 @@ local function shatter(center, normal, radius)
 				and math.abs(position.Y) <= half.Y
 				and math.abs(position.Z) <= half.Z
 			then
-				throw(point, part.Color, part.Material, center, normal)
-				color = part.Color
+				throw(point, part.Color, part.Material, center, normal, priority)
+
 				count += 1
 				break
 			end
 		end
 	end
-	return color
 end
 
 ----------------------------------------------------------------------
@@ -256,46 +249,59 @@ end
 return function()
 	folder.Parent = workspace
 	ground.FilterDescendantsInstances = { folder }
-	local bursts, turn = {}, 0
-	for index = 1, 16 do
-		bursts[index] = createBurst()
+	for i = 1, Pool.limits.Debris do
+		debris[i] = { part = visual("Debris"), life = 0 }
 	end
-	for index = 1, Config.Debris.Max do
-		debris[index] = { part = visual("Debris"), life = 0 }
-	end
-
-	local function explode(weaponId, position, normal)
+	local function explode(owner, weaponId, position, normal)
 		local weapon = Combat.Weapons[weaponId]
-		if not weapon then
+		if not weapon or not weapon.Explosion then
 			return
 		end
-		turn = turn % #bursts + 1
-		local burst = bursts[turn]
-		local radius = weapon.Explosion.Radius * 0.65
-		burst.age = 0
-		burst.size = radius
-		-- El polvo sale hacia arriba del emisor, alineado con la superficie.
-		burst.part.CFrame = CFrame.lookAlong(position + normal, normal)
-			* CFrame.Angles(-math.pi / 2, 0, 0)
+		-- Suena aunque no quede un foco libre para dibujarla.
+		local sounds = Sounds.Weapons[weaponId]
+		Mixer.list(sounds and sounds.Boom, position, owner == Players.LocalPlayer.UserId)
+		if weapon.Explosion.Crater then
+			Mixer.play("Debris", position)
+		end
+		local profile = profileFor(weaponId, weapon.Explosion)
+		local radius = weapon.Explosion.Radius
+		local tier, priority = Pool.detail(owner, position, radius)
+		local now = os.clock()
+		local burst = bursts:take(profile, priority, now)
+		if not burst then
+			return
+		end
+		burst.tier = tier
+		burst.radius = radius
+		burst.angle = math.random() * math.pi
+		burst.power = math.clamp(radius / 11, 0.3, 1)
+		burst.size = radius * profile.FlashScale * profile.Scale
+		burst.part.CFrame = CFrame.lookAlong(
+			position + normal * math.min(0.34, radius * 0.045),
+			normal
+		) * CFrame.Angles(-math.pi / 2, 0, 0)
 		burst.flash.CFrame = CFrame.new(position)
-		local color = weapon.Explosion.Crater and shatter(position, normal, radius)
-		burst.dust.Color =
-			ColorSequence.new((color or rgb(150, 145, 138)):Lerp(rgb(205, 200, 190), 0.4))
-		-- Los trozos pequeños llegan en grupo: menos partículas, volumen y temblor.
-		local power = math.clamp(weapon.Explosion.Radius / 11, 0.3, 1)
-		burst.fire:Emit(math.ceil(16 * power))
-		burst.smoke:Emit(math.ceil(14 * power))
-		burst.dust:Emit(math.ceil(12 * power))
-		burst.sparks:Emit(math.ceil(26 * power))
-		burst.sound.Volume = 0.9 * power
-		-- Cuanto mayor es la explosión, más grave suena.
-		burst.sound.PlaybackSpeed = (0.85 + math.random() * 0.3)
-			* math.sqrt(11 / weapon.Explosion.Radius)
-		burst.sound:Play()
+		burst.flash.Transparency = 0.38
+		if tier == 1 and profile.Brightness > 0 then
+			burst.light.Enabled = Pool.light(true, priority)
+		end
+		for _, channel in burst.layers do
+			channel.sent = false
+		end
+		updateBurst(burst, now)
+		if weapon.Explosion.Crater and tier < 3 then
+			local count = math.min(profile.Debris, Config.Debris.PerExplosion)
+			shatter(
+				position,
+				normal,
+				radius * 0.65,
+				if tier == 1 then count else math.ceil(count * 0.33),
+				priority
+			)
+		end
 		local distance = (workspace.CurrentCamera.CFrame.Position - position).Magnitude
-		shake = math.min(1, shake + 0.75 * power * math.clamp(1 - distance / 110, 0, 1))
+		shake = math.min(1, shake + 0.75 * burst.power * math.clamp(1 - distance / 110, 0, 1))
 	end
-
 	-- El impacto predicho se ve al instante. El aviso del servidor cubre los demás.
 	local shown = {}
 	local function show(owner, shot, weaponId, position, normal)
@@ -307,7 +313,7 @@ return function()
 		task.delay(5, function()
 			shown[key] = nil
 		end)
-		explode(weaponId, position, normal)
+		explode(owner, weaponId, position, normal)
 	end
 	Projectiles.onImpact = show
 	game.ReplicatedStorage:WaitForChild("ExplosionEffect").OnClientEvent:Connect(show)
@@ -331,16 +337,7 @@ return function()
 
 	RunService:BindToRenderStep("ShakeEnd", Enum.RenderPriority.Camera.Value - 1, restoreCamera)
 	RunService:BindToRenderStep("Explosions", Enum.RenderPriority.Camera.Value + 2, function(dt)
-		for _, burst in bursts do
-			if burst.age < 0.5 then
-				burst.age += dt
-				local t = math.clamp(burst.age / 0.16, 0, 1)
-				burst.flash.Size = Vector3.one * burst.size * (0.4 + 0.9 * (1 - (1 - t) ^ 3))
-				burst.flash.Transparency = t >= 1 and 1 or 0.35 + 0.65 * t
-				burst.light.Enabled = burst.age < 0.4
-				burst.light.Brightness = 2.5 * math.max(0, 1 - burst.age / 0.4)
-			end
-		end
+		bursts:step(os.clock(), dt, updateBurst)
 		moveDebris(dt)
 		shakeCamera(dt)
 	end)

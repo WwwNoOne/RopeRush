@@ -2,6 +2,9 @@
 local TweenService = game:GetService("TweenService")
 local Config = require(game.ReplicatedStorage.Shared.Config.Combat)
 local TEXTURES = "rbxasset://textures/particles/"
+local Pool = require(script.Parent.EffectPool)
+local Fire = require(script.Parent.CelFire)
+local rates = require(game.ReplicatedStorage.Shared.Config.Effects).ZoneRates
 local UP = Vector3.yAxis
 local rgb = Color3.fromRGB
 local FADE = 1.6 -- Segundos que tarda en deshacerse al terminar.
@@ -20,14 +23,51 @@ local function visual(name, size, frame, parent)
 	return part
 end
 
+-- Las zonas comparten el presupuesto con las ráfagas. Al quedar sin partículas
+-- siguen visibles el suelo encendido, los charcos y el volumen del gas.
+local sources = {}
+local waiting = {}
 local function emitter(parent, properties)
-	local item = Instance.new("ParticleEmitter")
-	item.Rotation = NumberRange.new(0, 360)
-	for name, value in properties do
-		item[name] = value
+	local rate = properties.Rate
+	properties.Rate = nil
+	local channel = Pool.emitter(parent, "Zone", properties)
+	sources[channel.object] = { channel = channel, credit = math.random(), rate = rate }
+	return channel
+end
+
+local function update(dt)
+	local now = os.clock()
+	-- Si el jugador entra con una zona ya activa, mostrar el fuego básico
+	-- hasta que el cliente termine de preparar los dibujos.
+	if next(waiting) and Fire.prepare() then
+		for model, zone in waiting do
+			model:ClearAllChildren()
+			Fire.place(zone.center, zone.radius, model)
+			waiting[model] = nil
+		end
 	end
-	item.Parent = parent
-	return item
+	for object, state in sources do
+		local channel = state.channel
+		Pool.expire(channel, now, false)
+		if not object:IsDescendantOf(workspace) then
+			Pool.expire(channel, now, true)
+			sources[object] = nil
+		elseif not state.ending then
+			local parent = object.Parent
+			local host = if parent:IsA("Attachment") then parent.Parent else parent
+			local tier, priority = Pool.detail(nil, host.Position, host.Size.Y * 0.5)
+			state.credit += state.rate * math.min(0.25, dt) * (if tier == 1
+				then 1
+				elseif tier == 2 then 0.46
+				else 0.16)
+			if state.credit >= 1 then
+				Pool.emit(channel, now, math.floor(state.credit), priority)
+				state.credit %= 1
+			end
+		elseif channel.live == 0 then
+			sources[object] = nil
+		end
+	end
 end
 
 -- Puntos repartidos por el círculo que tienen suelo debajo: nada cuelga de un borde.
@@ -61,16 +101,16 @@ local build = {}
 function build.Fire(center, zone, model)
 	for index, point in spots(center, zone.Radius, math.ceil(zone.Radius * 1.1)) do
 		local base = disc("Scorch", point, zone.Radius * 0.36, 0.1 + index * 0.004, model)
-		base.Color = rgb(52, 34, 28)
+		base.Color = rgb(192, 64, 20)
 		base.Material = Enum.Material.Slate
 		local source = Instance.new("Attachment")
 		source.Position = Vector3.new(0.2, 0, 0)
 		source.Parent = base
 		emitter(source, {
 			Texture = TEXTURES .. "fire_main.dds",
-			LightEmission = 0.7,
+			LightEmission = 0.28,
 			LightInfluence = 0,
-			Rate = 18,
+			Rate = rates.Fire,
 			Lifetime = NumberRange.new(0.45, 0.85),
 			Speed = NumberRange.new(6, 12),
 			EmissionDirection = Enum.NormalId.Right,
@@ -89,13 +129,6 @@ function build.Fire(center, zone, model)
 			Color = ColorSequence.new(rgb(255, 160, 58), rgb(214, 48, 14)),
 		})
 	end
-	local lamp = visual("Lamp", Vector3.one, CFrame.new(center + UP * 3), model)
-	lamp.Transparency = 1
-	local light = Instance.new("PointLight")
-	light.Color = rgb(255, 140, 60)
-	light.Range = zone.Radius * 2.2
-	light.Brightness = 1.6
-	light.Parent = lamp
 end
 
 function build.Acid(center, zone, model)
@@ -109,7 +142,7 @@ function build.Acid(center, zone, model)
 			emitter(pool, {
 				Texture = TEXTURES .. "smoke_main.dds",
 				LightEmission = 0.4,
-				Rate = 5,
+				Rate = rates.Acid,
 				Lifetime = NumberRange.new(0.6, 1.2),
 				Speed = NumberRange.new(1, 3),
 				EmissionDirection = Enum.NormalId.Right,
@@ -123,12 +156,14 @@ end
 
 function build.Gas(center, zone, model)
 	local cloud = visual("Cloud", Vector3.one * zone.Radius * 1.4, CFrame.new(center), model)
-	cloud.Transparency = 1
+	cloud.Shape = Enum.PartType.Ball
+	cloud.Color = rgb(160, 218, 58)
+	cloud.Transparency = 0.92
 	local smoke = emitter(cloud, {
 		Texture = TEXTURES .. "smoke_main.dds",
 		Shape = Enum.ParticleEmitterShape.Sphere,
 		ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume,
-		Rate = 44,
+		Rate = rates.Gas,
 		Lifetime = NumberRange.new(1.6, 2.6),
 		Speed = NumberRange.new(0.5, 2),
 		RotSpeed = NumberRange.new(-25, 25),
@@ -141,15 +176,18 @@ function build.Gas(center, zone, model)
 		}),
 		Color = ColorSequence.new(rgb(150, 214, 74), rgb(96, 150, 52)),
 	})
-	smoke:Emit(30)
+	local _, priority = Pool.detail(nil, center, zone.Radius)
+	Pool.emit(smoke, os.clock(), rates.InitialGas, priority)
 end
 
 local function dissolve(model)
+	waiting[model] = nil
+	if Fire.remove(model) then
+		return
+	end
 	for _, item in model:GetDescendants() do
-		if item:IsA("ParticleEmitter") then
-			item.Enabled = false
-		elseif item:IsA("PointLight") then
-			TweenService:Create(item, TweenInfo.new(0.5), { Brightness = 0 }):Play()
+		if sources[item] then
+			sources[item].ending = true
 		elseif item:IsA("BasePart") and item.Transparency < 1 then
 			TweenService:Create(item, TweenInfo.new(FADE * 0.7), { Transparency = 1 }):Play()
 		end
@@ -162,6 +200,15 @@ return function()
 	local folder = Instance.new("Folder")
 	folder.Name = "ZoneEffects"
 	folder.Parent = workspace
+	local elapsed = 0
+	game:GetService("RunService").Heartbeat:Connect(function(dt)
+		Fire.step(os.clock())
+		elapsed += dt
+		if elapsed >= rates.Interval then
+			update(elapsed)
+			elapsed = 0
+		end
+	end)
 	local shown = {} -- zona -> modelo
 
 	local function show(part)
@@ -174,7 +221,14 @@ return function()
 		end
 		local model = Instance.new("Model")
 		model.Name = part.Name
-		build[weapon.Zone.Kind](part.Position, weapon.Zone, model)
+		if part:GetAttribute("Weapon") == "Molotov" then
+			if not Fire.place(part.Position, weapon.Zone.Radius, model) then
+				waiting[model] = { center = part.Position, radius = weapon.Zone.Radius }
+				build.Fire(part.Position, weapon.Zone, model)
+			end
+		else
+			build[weapon.Zone.Kind](part.Position, weapon.Zone, model)
+		end
 		model.Parent = folder
 		shown[part] = model
 	end

@@ -4,8 +4,11 @@ local RunService = game:GetService("RunService")
 local Shared = game.ReplicatedStorage.Shared
 local WeaponModel = require(Shared.WeaponModel)
 local Weapons = require(Shared.Config.Combat).Weapons
+local palette = require(Shared.Config.Effects).Molotov.Colors
 local Catalog = require(script.Parent.Parent.Weapons.Catalog)
 local Cache = require(script.Parent.Parent.Weapons.MeshCache)
+local Wave = require(script.Parent.Shockwave)
+local Fire = require(script.Parent.CelFire)
 local MAX_DISTANCE = 175
 local held = {}
 local airborne = {}
@@ -67,6 +70,7 @@ local function mount(player, character, id)
 		rpm = 0,
 	}
 	held[player] = view
+	Wave.prepare(id)
 	WeaponModel.visual[character] = view
 	return view
 end
@@ -152,6 +156,15 @@ local function track(part)
 	local id = part:GetAttribute("Weapon")
 	local key = Catalog.flying[id]
 	if key and not airborne[part] then
+		Wave.prepare(id)
+		if id == "Molotov" then
+			local trail = part:FindFirstChild("Flame")
+			if trail then
+				trail.Color = ColorSequence.new(palette.Core, palette.Orange)
+				trail.LightInfluence = 0
+				trail.WidthScale = NumberSequence.new(1, 0)
+			end
+		end
 		airborne[part] = { key = key, id = id }
 	end
 end
@@ -173,6 +186,8 @@ local function drawProjectile(part, state, camera)
 		if item then
 			Cache.release(item)
 			state.item = nil
+			state.frames = nil
+			state.last = nil
 		end
 		part.LocalTransparencyModifier = removed and 1 or 0
 		return
@@ -199,6 +214,9 @@ local function drawProjectile(part, state, camera)
 		cf *= CFrame.Angles(0, 0, time() * 9)
 	end
 	visual.CFrame = cf
+	if state.id == "Molotov" then
+		Fire.wick(state, cf, visual)
+	end
 	if part:GetAttribute("ArmAt") or part:GetAttribute("ExplodeAt") then
 		local lit = part.Material == Enum.Material.Neon
 		visual.Color = lit and part.Color or white

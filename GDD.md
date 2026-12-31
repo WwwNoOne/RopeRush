@@ -275,6 +275,7 @@ La prioridad es validar el juego principal antes de dedicar tiempo a una econom�
 - Utilizar los avatares de los jugadores en lugar de diseñar un personaje propio con rig complejo.
 - Construcciones basadas principalmente en primitivas y piezas reutilizables.
 - El Misil aprobado marca el estilo del arsenal. Formas de juguete, colores planos y siluetas distintas que se reconocen en movimiento. Las piezas móviles comunican cuándo un arma se prepara, dispara y vuelve a estar lista. El gancho tiene prioridad sobre la mano.
+- El efecto aprobado del Misil sirve de referencia para el resto del arsenal. La onda de color deja libre el centro y se expande hasta el radio de daño. La estela pierde intensidad tras el impacto.
 - Usar partículas, brillos, colores y fragmentación visual para resaltar los efectos.
 - Mantener contraste entre elementos permanentes, terreno destruible, paquetes y objetivos.
 - Reutilizar el mismo mapa y paleta modular para el prototipo.
@@ -290,6 +291,8 @@ Priorizar efectos originales, licenciados o autorizados que permitan reconocer:
 - Aparición y recogida de paquetes.
 - Captura y disputa de la colina.
 - Finalización de la ronda.
+
+El tono es arcade, divertido y satisfactorio. Cada familia de armas tiene un sonido propio y los aciertos seguidos suben de tono. Durante la ronda suena música de fondo, por debajo de los efectos.
 
 Evitar sobrecargar los móviles con efectos simultáneos. Los efectos visuales y de audio deben reforzar la jugabilidad, no ocultar información relevante.
 
@@ -412,6 +415,7 @@ El MVP es una versión jugable de principio a fin, no una versión completa de t
 
 ### Cambios
 
+- **31/12/2026.** Aprobados la explosión y la estela del Misil como referencia para continuar con los efectos del arsenal.
 - **30/12/2026.** Aprobado el modelo de Misil como referencia visual para las otras 21 armas, con prioridad al rendimiento.
 - **30/12/2026.** Catálogo de armas con la mecánica de cada una, separadas en equipables y solo de paquete. Fuera Dirtball, Bat, Sickle y Teleport Orb.
 - **30/12/2026.** Destrucción por corte recto sobre piezas grandes. Solo se rompe lo marcado como destruible y lo que pierde el apoyo sigue flotando. El arsenal toma como referencia las mecánicas de Annelids y empieza por el lanzamisiles.

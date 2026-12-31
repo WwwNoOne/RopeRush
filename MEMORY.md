@@ -12,8 +12,10 @@ Fases 1 (movimiento) y 2 (destrucción y combate) con base jugable. Fase 3 (prim
 | --- | --- | --- |
 | Gancho, planeo y paredes | Escalada libre, impulsos, bordes y recogida de cable probados en Studio con teclado. Falta validar la sensación con el usuario, táctil y mando | `src/shared/Simulation/PlayerMovement.luau`, `WallGrip.luau`, `WallSurface.luau`, `src/shared/Config/Movement.luau`, `src/shared/Grapple` |
 | Animación de vuelo | Implementada por Codex | `src/shared/Simulation/FlightAnimation.luau`, `src/shared/FlightPoses.luau` |
+| Efectos de armas | Fase 1 aprobada. Fase 2 en revisión con prueba de cel shading animado en Molotov. 20 variantes de explosión, fogonazos e impactos, zonas con presupuesto compartido y estela local del Misil. Las demás estelas siguen en Projectiles | `src/shared/Config/Effects.luau`, `src/client/Effects/{Explosion,EffectPool,Shockwave,BurstProfiles,ProjectileTrails,Contact,Shot,Zones,CelArt,CelFire}.luau` |
 | Armas | Veintidós: `Rocket`, `Grenade`, `Shotgun`, `Broken`, `Bazooka`, `HandCannon`, `Mine`, `FloatMine`, `Cluster`, `Chiquita`, `Sniper`, `Molotov`, `Napalm`, `Gas`, `Acid`, `Uzi`, `Gatling`, `Flamethrower`, `MiniRockets`, `Seeker`, `BounceRockets` y `Dynamite`, con cambio de arma, zoom y guía. Probadas en Studio en PC. `Pulse` queda en la configuración | `src/shared/Simulation/Combat.luau`, `Projectiles.luau`, `src/shared/Config/Combat.luau`, `src/shared/WeaponPath.luau`, `WeaponModel.luau`, `src/server/Weapons`, `src/client/Effects`, `src/client/UI/WeaponBar.luau` |
 | Modelos y animaciones | Misil aprobado. Las 22 armas de `Loadout` tienen modelo, poses R15 y gestos de disparo o lanzamiento. De 1 a 3 mallas por arma, entre 384 y 2.044 triángulos. Equipado y disparo de las 22 en Studio. Visibilidad remota y cambio de detalle comprobados con dos clientes | `src/client/Weapons`, `src/client/Effects/Launcher.luau`, `src/shared/Config/WeaponPoses.luau`, `src/shared/Simulation/LauncherPose.luau` |
+| Sonido | 53 sonidos de la toolbox conectados y probados en Studio con un jugador. El usuario los escuchó, eligió los de muerte, reaparición, victoria e inicio y tres pistas de música, y dio por buenos los demás | `src/shared/Config/Sounds.luau`, `src/client/Audio/{Mixer,Characters,Projectiles,World,Music,Panel}.luau` |
 | Mapa de pruebas | Listo | `scripts/build-greybox.luau` → `maps/Greybox.rbxm` → `Workspace.Greybox` |
 | Subida de assets | Script listo y clave con permiso `asset` de lectura y escritura. Ninguna subida real hecha | `scripts/upload-asset.sh` |
 | Destrucción | Corte recto y reinicio del mapa, probados en Studio con un jugador | `src/server/Destruction/Destruction.luau`, `src/shared/Config/Destruction.luau` |
@@ -70,11 +72,17 @@ El joystick táctil controla el agarre y la escalada. Usar el salto nativo para 
 - En la partida se lleva la primera arma de `Loadout` y una de paquete. Fuera de ella, todo `Loadout` sin límite. Para que un arma salga en paquetes, añadirla a `Contents` en `Config/Pickups.luau`.
 - Colina: un punto por segundo de control sin rivales, meta de 100. `RoundState.Hill` indica quién la tiene.
 - Prueba con varios jugadores desde Edit con `StudioTestService:ExecuteMultiplayerTestAsync(2, {})` dentro de `task.spawn`. Esta versión requiere el segundo argumento. Servidor y clientes aparecen en `list_roblox_studios` sin nombre, pero responden a `execute_luau`. `AddPlayers` añade más y `EndTest` lo cierra todo. Ambos se llaman desde el servidor. Con cuatro clientes la memoria del equipo queda justa.
+- Sonido: para cambiar uno, editar `Config/Sounds.luau`. Un arma nueva necesita su entrada en `Weapons` de ese archivo. Los emisores usan el grupo `Vaiven`, que solo oye el oyente de `Mixer`. En Studio, Alt y el botón **Sonidos** abren el panel de escucha. `Stack` baja las repeticiones muy seguidas. La música de la partida está en `Music`, con un volumen por pista y uno general.
+- Tras editar, confirmar en Edit que Rojo ya sincronizó antes de pulsar Play: la partida puede arrancar con el código anterior.
+- `require` desde `execute_luau` crea otra copia de los módulos del cliente: para medir el sonido real, observar `SoundService.Mixer`.
 - `CharacterAutoLoads` está desactivado por código: solo `RoundService` crea personajes.
 - Etiquetas del mapa: `JoinPad`, `Permanent`, `Destructible`, `SwingTarget`, `PickupSpawn`, `HillZone`, `TeamSpawn`, `WeaponTarget`. Atributo `NoGrapple`.
 - El aviso de consola del asset `203785492` viene del plugin de Rojo, no del juego. Se puede ignorar.
+- Banco de efectos en Play local. Ejecutar `scripts/vfx-relay.luau` en Server y luego `scripts/vfx-bench.luau` en Client. Leer el JSON de `Players.LocalPlayer:GetAttribute("Ensayo")` al terminar. Prueba diez explosiones distintas y dos Gatling con `Effects/Shot`. Adaptar los contadores de trazas al reutilizar instancias en la fase 3.
 - `assets/images/VAIVÉN_ Arena de ganchos.png` es la referencia visual y de HUD.
-- `assets/images/weapons/` contiene 5 hojas de referencia visual para modelado 3D (vistas 3/4 y perfiles ortográficos) de las 22 armas implementadas, pendientes de revisión del usuario.
+- `assets/images/weapons/` contiene 5 hojas de referencia visual para modelado 3D (vistas 3/4 y perfiles ortográficos) de las 22 armas implementadas.
+- `assets/images/maps/` contiene 8 referencias visuales de mapas sencillos en studs pensados para gancho y con centro destacado, pendientes de selección del usuario.
+- `assets/images/vfx/` contiene la prueba inicial de estilo VFX cartoon ligero y saturado para `Molotov` (hoja técnica y vista en escenario de día), implementada como muestra en Studio. El efecto usa cuatro dibujos, ocho sectores con detección de suelo y la zona de seis segundos del servidor. La estela de la botella sigue en Projectiles con color y anchura locales. Pendiente de validación del estilo.
 
 ## Decisiones vigentes del usuario
 
@@ -87,7 +95,7 @@ El joystick táctil controla el agarre y la escalada. Usar el salto nativo para 
 - Las pruebas de física, armas y mecánicas iniciales se hacen en un mapa greybox.
 - El arma controla el zoom y la guía de trayectoria sin botón de apuntado independiente.
 - Codex y Claude Code trabajan sobre el mismo repositorio, con bitácora y memoria compartidas.
-- Lo visual y los sonidos los lleva otro agente. En las armas, Claude Code se ocupa del comportamiento y deja modelos, efectos y sonidos provisionales. Puntos de entrada: `MODELS` en `WeaponService.luau`, `models` en `Projectiles.luau`, `Sound` en `Config/Combat.luau` y `src/client/Effects`.
+- Lo visual lo lleva otro agente. El sistema de sonido lo hizo Claude Code a petición del usuario. En las armas, Claude Code se ocupa del comportamiento y deja modelos y efectos provisionales. Puntos de entrada: `MODELS` en `WeaponService.luau`, `models` en `Projectiles.luau`, `Config/Sounds.luau` y `src/client/Effects`.
 
 ## Por decidir
 
@@ -97,12 +105,13 @@ El joystick táctil controla el agarre y la escalada. Usar el salto nativo para 
 ## Pendiente
 
 1. Validar movimiento y puntería en multijugador con latencia, en táctil y en mando físico.
-2. Sonidos y efectos visuales del arsenal, a cargo del otro agente. Los modelos ya están. Sin sonido propio: lanzallamas, fuego, gas, ácido, rebotes, lanzamientos, aviso de las minas y recogida de cajas. Los sonidos de disparo existentes son provisionales.
+2. Esperar aprobación de la fase 2. Fase 3, resto de estelas, trazas. Fase 4, skins.
 3. Prueba de las 22 armas por el usuario y ajuste de daño, cadencia y munición en `src/shared/Config`.
 4. Hacer que las dianas `WeaponTarget` reaccionen. Verificar el permiso de mallas e imágenes en la experiencia publicada y medir el rendimiento del arsenal en móviles reales.
 5. Recorrer el circuito completo de balanceo.
 6. Decidir si se pueden doblar esquinas trepando; ahora el jugador se detiene en el canto.
 7. Botón para salir de la partida.
-8. Dieciséis armas del catálogo por hacer, incluido el misil guiado, que el usuario dejó fuera de la quinta tanda.
+8. Probar los sonidos con varios jugadores y en móvil, y revisar la licencia de los audios subidos por usuarios antes de publicar. El de victoria (`Win`) probablemente es de Minecraft y el de inicio (`Go`), de Deltarune.
+9. Dieciséis armas del catálogo por hacer, incluido el misil guiado, que el usuario dejó fuera de la quinta tanda.
 
-**Siguiente paso propuesto:** sonidos y efectos del arsenal, y después una ronda entre personas para revisar el movimiento y la legibilidad del arsenal a distancia. El teledirigido ya está en `Loadout` como `Seeker`.
+**Siguiente paso propuesto.** Validar el estilo animado de la Molotov en `build/cel/Molotov.mp4` y `build/cel/Informe.html` antes de extenderlo. La galería anterior de fase 2 está en `build/vfx2/Informe.html`. El teledirigido ya está en `Loadout` como `Seeker`.

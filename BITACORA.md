@@ -16,6 +16,138 @@ Historial del proyecto, con lo más reciente arriba. No se reescriben entradas a
 
 ---
 
+## 31/12/2026 — Música de partida y sonido de inicio (Claude Code)
+
+**Implementado:**
+- `src/client/Audio/Music.luau`: música de fondo durante la ronda. Encadena las pistas en orden aleatorio sin repetir la última, entra en 2 s y sale en 0,6 s al terminar. Cada jugador oye su propio orden.
+- `src/shared/Config/Sounds.luau`: bloque `Music` con las pistas `V1` (`119845713947098`), `V2` (`9039704032`) y `V3` (`9044545570`). Nuevo sonido de inicio en `Go` (`119775628916101`).
+- `Mixer.attach` conecta la música al limitador. `Panel` tiene un botón de 10 s por pista. Se retiraron de `Workspace` los cuatro `Sound` del usuario.
+
+**Decisiones del usuario:** eligió los cuatro audios y pidió bajarles el volumen para que no saturen. El orden aleatorio y los fundidos los decidió Claude Code.
+
+**Errores y soluciones:** `V1` venía a más del doble de volumen que las otras → cada pista tiene su volumen para igualarlas.
+
+**Probado:** en Studio con un jugador, ronda real con las tres pistas encadenadas y parada al ganar. La música queda entre 0,03 y 0,05 de volumen medio (RMS), frente a 0,2 o más de disparos y explosiones. Botón `Music V1` del panel con clic real. Después de esa ronda se subió `Go` de 2,5 a 3,2, sin repetirla. Pasaron StyLua, Selene y Rojo.
+
+**Pendiente:** varios jugadores y móvil. El audio de inicio se titula «Deltarune Innocent» en la toolbox, probablemente del juego Deltarune: sustituirlo o confirmar la licencia antes de publicar.
+
+## 31/12/2026 — Muerte, reaparición y victoria elegidos por el usuario (Claude Code)
+
+**Implementado:** `Death` (`72074299035823`), `Respawn` (`86850632846358`) y `Win` (`99856221174802`) en `src/shared/Config/Sounds.luau`, con tramo y volumen ajustados. Se retiraron de `Workspace` los tres `Sound` que dejó el usuario (`Deadsound`, `spawnplayer` y `vistoria`).
+
+**Decisiones del usuario:** eligió esos tres audios y dio por buenos los demás sonidos.
+
+**Errores y soluciones:** `Death` y `Respawn` tocaban el limitador → se bajó su volumen.
+
+**Probado:** en Studio con un jugador, ronda real con muerte, reaparición y victoria. Los tres suenan una vez en su momento. Pasaron StyLua, Selene y Rojo.
+
+**Pendiente:** el audio de victoria se titula «Mine craft Battle Minigame Victory Sound» en la toolbox. Probablemente es de Minecraft: sustituirlo o confirmar la licencia antes de publicar.
+
+## 31/12/2026 — Cambio de sonidos tras escucharlos (Claude Code)
+
+**Implementado:**
+- `src/shared/Config/Sounds.luau`: sonidos nuevos para `Shotgun` (dos variantes), `Hurt` (dos golpes), `Respawn`, `AcidLoop`, `AcidSplash` (impacto del ácido, antes cristal y splat) y `BoomSoft` (explosión del Misil roto).
+- `src/client/Audio/Mixer.luau`: campo opcional `Stack`. Cada repetición muy seguida del mismo sonido suena más baja, para que los cuatro misiles no se sumen. Solo lo usa `BoomSoft`.
+
+**Decisiones del usuario:** pidió cambiar el Misil roto y la escopeta por saturados, el de aparición, y los de recibir golpes y ácido por demasiado retro. Los sustitutos concretos los eligió Claude Code.
+
+**Errores y soluciones:** la primera prueba reprodujo los audios antiguos → la partida empezó antes de que Rojo terminara de sincronizar → se comprueba el código en Edit antes de pulsar Play.
+
+**Probado:** en Studio con un jugador, los seis suenan en su situación real, sin errores nuevos. Cuatro explosiones del Misil roto con 0,05 s de separación pasan de 0,35 a 0,28 de volumen medio (RMS), aunque el pico aún toca el limitador (0,89). La escopeta queda en 0,82 como máximo. Pasaron StyLua, Selene y Rojo.
+
+**Pendiente:** que el usuario los escuche. `BoomSmall`, el retro que usaba el Misil roto, sigue en `ClusterShard`, `Napalm`, `MiniRockets`, `Seeker` y `BounceRockets`.
+
+## 31/12/2026 — Sistema de sonido arcade (Claude Code)
+
+**Implementado:**
+- `src/shared/Config/Sounds.luau`: 53 sonidos de la toolbox con volumen, tramo útil, tono, alcance, voces y prioridad, y qué suena con cada arma y zona. Es el único archivo con identificadores de audio.
+- `src/client/Audio/Mixer.luau`: reproductor con la API de audio actual (`AudioPlayer`, `AudioEmitter`, oyente propio y limitador). Reutiliza voces, con un máximo de 28 en escritorio y 14 en táctil. Prioriza lo propio y lo cercano, y da los bucles solo a las fuentes más próximas.
+- `Characters.luau` (paredes, aciertos, daño, recarga, cajas, Gatling y lanzallamas), `Projectiles.luau` (rebotes, mechas y minas) y `World.luau` (zonas, paquetes, colina y ronda) leen el estado ya publicado. Sin cambios de simulación ni de balance.
+- `Panel.luau`: panel de escucha solo en Studio, con un botón por sonido.
+- `Explosion`, `Shot` y `Flight` usan el reproductor. Se quitó `Sound` de `Config/Combat`. El servidor publica `WeaponKillAt` en el modelo del tirador.
+
+**Decisiones del usuario:** pidió sonidos arcade, divertidos y satisfactorios de la toolbox. Aprobó la propuesta, permitió tocar los archivos de Codex y pidió poder escucharlos en Studio. La selección concreta, los volúmenes y dejar fuera la música son propuestas de Claude Code por validar.
+
+**Errores y soluciones:**
+- El enganche anterior se llamaba «LBP» en la toolbox, probablemente de LittleBigPlanet → se sustituyó por uno de Pro Sound Effects.
+- En una prueba, abrir una caja no sonó → el personaje se teletransportó en el mismo fotograma y la cámara seguía a 246 studs, así que se descartó por lejano → los sonidos propios ya no se descartan por distancia. Repetida la prueba, de 3 de 6 a 6 de 6.
+
+**Probado:** 322 candidatos medidos con `GetWaveformAsync`. En Studio con un jugador, los 53 emiten señal (`AudioAnalyzer`). Con teclado y ratón: Misil, Granada, Uzi, Gatling, Lanzallamas, Molotov, Minicohetes y Mina, gancho y recogida de cable, aciertos y eliminación contra un muñeco. Ronda completa con cuenta atrás, colina, caja, muerte y victoria. 60 explosiones en 3 s: 20 voces, pico 0,89 y peor fotograma de 18 ms. Pasaron StyLua, Selene y Rojo.
+
+**Pendiente:** nadie ha juzgado de oído la mezcla. Sin probar varios clientes, móvil, latencia, derrota, colina disputada y perdida, saltos de pared y el resto de armas una a una. Muchos audios los subieron usuarios y su licencia no se puede confirmar. Revisar antes de publicar.
+
+## 31/12/2026 — Molotov con sombreado por bloques (Codex)
+
+**Implementado:** `CelArt` dibuja ocho moldes locales de color por cara para el fuego, el golpe, el vidrio y los arcos. `CelFire` alterna cuatro siluetas en la mecha y el suelo a 12, 6 o 3 fotogramas por segundo según distancia. `Launcher`, `Shockwave`, `BurstProfiles`, `Explosion` y `Zones` los integran con el presupuesto y la caché existentes. Paleta y tiempos en `Config/Effects`. Sin cambios de simulación, daño, radio ni duración. Sin subidas.
+
+**Decisiones del usuario:** pidió probar el estilo anime animado tras jugar con los efectos de la fase 2. Se tomó la Molotov como muestra a partir de las dos referencias de `assets/images/vfx/`. No hay aprobación para extender esta versión al resto.
+
+**Errores y soluciones:** en frío la zona podía conservar el fuego anterior al terminar la carga. Ahora la representación básica se sustituye cuando están disponibles las mallas. Se moderó el brillo para distinguir las cuatro tintas a calidad alta y se corrigió el borde escalonado. Se comprueba el soporte de cada sector cuando cambia el escenario.
+
+**Probado:** en Studio, impacto congelado en dos fondos y tres tiempos con calidad 1 y 21. Al retirar el suelo de un lado se ocultaron sus ocho arcos y quedaron los otros ocho. En el simulador se eliminaron los 42 objetos de dos zonas. En una partida con dos clientes se lanzaron dos botellas y se repitieron ambos avisos. Cada cliente registró cuatro avisos, dos mechas, dos destellos y dos zonas, sin objetos de zona al terminar. Tres pasadas de diez explosiones variadas y dos Gatling, sin zonas persistentes. Escritorio de 16,66 a 16,68 ms y de +0,54 a +0,57 MB hasta el pico medio. A06 simulado de 16,67 a 16,67 ms y de +0,57 a +0,58 MB. Tras 100 explosiones se recuperaron los recuentos iniciales en ambos entornos. Pasaron StyLua, Selene, Rojo y git diff --check.
+
+**Pendiente:** validar la muestra de `build/cel/Informe.html` y `build/cel/Molotov.mp4` (vista por fotogramas en Studio), teléfono físico y permisos de mallas en producción. Continúa abierta la revisión de la fase 2.
+
+## 31/12/2026 — Prueba de dirección artística VFX para Molotov (Antigravity)
+
+**Implementado:**
+- Dos referencias visuales de VFX en estilo cartoon ligero y colores saturados para la `Molotov` en `assets/images/vfx/`:
+  - `01_molotov_vfx_sheet.jpg`: hoja de diseño sobre fondo oscuro con fases (`Vuelo`, `Impacto`, `Zona de fuego 6s`) y desglose de sprites/frames ligeros (`Destello 4 puntas`, `Anillo de impacto`, `Llama cartoon 4 frames`, `Chispas cubo` y paleta saturada).
+  - `01_molotov_vfx_dia.jpg`: prueba de legibilidad del efecto en escenario soleado de studs.
+
+**Decisiones del usuario:** pidió VFX animados cartoon ligeros y de colores saturados (aportando 4 referencias de chispas cúbicas luminosas, destellos en estrella y fuego estilizado) empezando únicamente por la Molotov para validar el estilo antes de hacer el resto. Pendiente de aprobación del usuario.
+
+**Errores y soluciones:** ninguno en las imágenes entregadas (un segundo pase opcional de refinamiento de la prueba de día devolvió límite de cuota, pero el primer pase quedó completo y limpio).
+
+**Probado:** inspección visual de ambas láminas (contraste en fondo oscuro y en escenario de día, coherencia con el modelo de Molotov y ortografía en español). Sin cambios en código; no requiere pruebas en Studio.
+
+**Pendiente:** confirmación del usuario sobre este estilo de VFX para continuar con el resto del arsenal (explosiones, ácido, gas, napalm, lanzallamas, disparos y trazas).
+
+## 31/12/2026 — Efectos del arsenal, fase 2 (Codex)
+
+**Implementado.** `Config/Effects` y `BurstProfiles` cubren 20 variantes, incluidos los fragmentos y la ignición del gas. `Shockwave` adapta la silueta a cada familia y deja abiertas las ondas sin daño inmediato. `Launcher` prepara los moldes visibles. `Weapon` delega los disparos en `Shot`. `Contact` reutiliza fogonazos, chispas y ráfagas de lanzallamas. `Zones` comparte el presupuesto de partículas y conserva la señal de peligro cuando se alcanza el límite. Sin cambios de simulación ni de balance en esta fase.
+
+**Decisiones del usuario.** Aprobó la fase del Misil y pidió continuar. Se mantiene la pausa por fases. Las formas, paletas y secuencia mixta del ensayo son decisiones de implementación.
+
+**Errores y soluciones.** Un perfil podía reemplazar una explosión activa aunque otras familias tuvieran objetos libres. Se ajustó la asignación de `EffectPool`. La primera onda podía aparecer tarde y ahora se prepara al equipar o detectar el proyectil. La textura de chispas oscurecía la boca. Se sustituyó por destellos y un molde compartido de 24 triángulos.
+
+**Probado.** Renderizado de las 22 armas y 20 variantes de explosión a tres tiempos con fondos claro y oscuro en calidad 1 y 21. Diez explosiones mixtas y dos Gatling en tres pasadas de escritorio. Fotograma de 16,67 a 16,66 ms, GPU de 3,94 a 4,16 ms y aumento hasta el pico de memoria de 1,00 a 0,54 MB. Tras 100 explosiones volvió al recuento inicial, también en el simulador Galaxy A06. Dos clientes mostraron dos explosiones al duplicar dos avisos, dos fogonazos y diez impactos de escopeta y francotirador. Coincidieron en ácido, fuego, gas y los nueve fuegos de napalm. Limpieza verificada. Pasaron StyLua, Selene y Rojo. Capturas y medidas en `build/vfx2`.
+
+**Pendiente.** Aprobación antes de la fase 3. Quedan las demás estelas y la reutilización de trazas y sonidos por disparo. Las skins corresponden a la fase 4. Pendientes móvil físico, latencia real y acceso a mallas en producción. Sin subidas.
+
+## 31/12/2026 — Efectos del Misil, fase 1 (Codex)
+
+**Implementado.** `Config/Effects` contiene datos de perfil, niveles de detalle y límites. `Effects/EffectPool` comparte los presupuestos de partículas y luces, da prioridad a disparos propios y amenazas cercanas, recicla focos por antigüedad y libera reservas ociosas. `Explosion` mantiene el evento y el filtro por dueño y disparo. `Shockwave` genera una onda hueca mediante la cola de `Weapons/MeshCache`. `ProjectileTrails` sigue al Misil desde el cliente y deja decaer la estela tras el impacto. Solo se retiraron los objetos de estela y humo de la plantilla simulada de Rocket. Cada foco reutiliza su sonido. Sin subidas.
+
+**Decisiones del usuario.** Separar el trabajo en cuatro fases y detenerse después de cada entrega. La primera cubre las medidas, la base común y el Misil. El aro geométrico y los límites concretos son propuestas de implementación.
+
+**Errores y soluciones.** El anillo integrado apenas se veía en claro. Se añadió una malla de color por vértice con centro abierto que respeta el radio. Las capas integradas siguen disponibles si no se puede crear. Se descartó un ensayo donde faltaba la mano de los dos modelos de prueba y no se dibujaban trazas. El banco corregido reprodujo 30 disparos por segundo en total, incluidas chispas y sonidos.
+
+**Probado.** Tres pasadas de un segundo tras calentar en Studio, calidad 21, con 10 explosiones y dos Gatling. Fotograma medio de 16,67 a 16,66 ms, GPU de renderizado de 5,65 a 3,70 ms, incremento medio de memoria total hasta el pico de 0,39 a 0,58 MB. Instancias en ExplosionEffects en reposo de 248 a 72. Tras 100 explosiones volvieron a 72 en escritorio y 36 en el simulador Galaxy A06. Dos clientes vieron dos estelas y dos impactos al repetir los dos avisos. Prueba local de Removed y reversión, perfiles anteriores, ráfaga de 23 impactos y capturas congeladas sobre dos fondos en calidad 1 y 21. Pasaron StyLua, Selene y Rojo.
+
+**Pendiente.** Aprobación del usuario para la fase 2. Falta móvil físico, latencia real y permiso de mallas en producción. Las demás estelas, trazas y sonidos por disparo corresponden a la fase 3 y las skins a la 4.
+
+## 31/12/2026 — Referencias visuales de 8 mapas sencillos en studs (Antigravity)
+
+**Implementado:**
+- Ocho referencias visuales de arenas en estilo Roblox clásico de studs en `assets/images/maps/`, cada una con vista 3/4 completa, anclajes amarillos de gancho, contraste entre capa permanente y destruible, centro/Colina destacado y minimapa 2D en esquina:
+  - `01_torres_acido.jpg` («Torres de Ácido»): torres de piedra sobre suelo de ácido con puentes de ladrillo destruibles.
+  - `02_crater_magma.jpg` («Cráter de Magma»): pórticos altos sobre lago de lava y ciudadela central con 4 obeliscos.
+  - `03_archipielago_celeste.jpg` («Archipiélago Celeste»): islas flotantes sobre vacío con pórticos de gancho y plaza central elevada.
+  - `04_fosa_glacial.jpg` («Fosa Glacial»): anillo perimetral de vigas sobre agua helada y puentes de hielo destruibles.
+  - `05_astillero_gruas.jpg` («Astillero de Grúas»): cuatro grúas pórtico altas sobre el mar y pilas de contenedores destruibles.
+  - `06_templo_jungla.jpg` («Templo de la Jungla»): obeliscos en pantano, puentes de madera y pirámide central escalonada.
+  - `07_fabrica_engranajes.jpg` («Fábrica de Engranajes»): retícula superior de vigas sobre foso industrial y plataforma-engranaje central.
+  - `08_bastiones_gemelos.jpg` («Bastiones Gemelos»): dos castillos enfrentados separados por barranco con puente-torreón central.
+
+**Decisiones del usuario:** pidió 8 referencias visuales de mapas sencillos en studs pensados para navegar con gancho (poniendo como ejemplo torres de piedra con suelo de ácido) y donde se distinga claramente el centro del mapa. Los 8 diseños quedan pendientes de selección o ajuste por el usuario.
+
+**Errores y soluciones:** ninguno.
+
+**Probado:** inspección visual de las 8 imágenes (estilo studs coherente con `VAIVÉN_ Arena de ganchos.png`, legibilidad del centro, anclajes visibles y ortografía en español). Sin cambios en código ni en `.rbxm`; no requiere pruebas en Studio.
+
+**Pendiente:** que el usuario elija qué mapas priorizar para construir en Lune (`scripts/build-*.luau`) o Studio, y definir si el suelo peligroso (ácido, lava, vacío, agua) mata al instante o daña por segundo.
+
 ## 30/12/2026 — Modelos y animaciones R15 del arsenal completo (Codex)
 
 **Implementado.** Se completaron las otras 21 armas de las cinco hojas de referencia. `src/client/Weapons` reúne formas compartidas, cuatro familias de modelos, catálogo y caché. `Effects/Launcher` dibuja el arma y los proyectiles, incluidos los fragmentos. Anima la bomba de la escopeta, el cerrojo, los cañones de la Gatling, el tambor, la antena y las recargas. `Config/WeaponPoses` y `Simulation/LauncherPose` ajustan el gesto R15 por arma, con lanzamientos altos y bajos, y ceden la mano al gancho. La trayectoria y el lanzallamas usan la boca visible. Sin cambios de daño, cadencia, munición ni física.

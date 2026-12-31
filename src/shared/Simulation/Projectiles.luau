@@ -105,7 +105,7 @@ local function sparkModel()
 end
 
 local models = {
-	Rocket = rocketModel(Vector3.new(0.8, 0.8, 2.6), Color3.fromRGB(235, 90, 60)),
+	Rocket = body("Rocket", Vector3.new(0.8, 0.8, 2.6), Color3.fromRGB(235, 90, 60)),
 	Broken = rocketModel(Vector3.new(0.6, 0.6, 1.9), Color3.fromRGB(240, 170, 60)),
 	Bazooka = rocketModel(Vector3.new(1.3, 1.3, 3.6), Color3.fromRGB(78, 104, 66)),
 	MiniRockets = rocketModel(Vector3.new(0.45, 0.45, 1.4), Color3.fromRGB(90, 150, 210)),

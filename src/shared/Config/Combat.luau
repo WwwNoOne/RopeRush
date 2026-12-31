@@ -89,8 +89,6 @@ return {
 			Zoom = 3,
 			TargetZoom = 5,
 			GravityScale = 0,
-			-- Provisional: la explosión incluida en Roblox, más aguda.
-			Sound = { Id = "rbxasset://sounds/impact_explosion_03.mp3", Speed = 2.3, Volume = 0.5 },
 		},
 		-- Cuatro misiles que salen en direcciones al azar.
 		Broken = {
@@ -144,8 +142,6 @@ return {
 			Zoom = 6,
 			TargetZoom = 9,
 			GravityScale = 0,
-			-- Provisional: la explosión incluida en Roblox, más aguda.
-			Sound = { Id = "rbxasset://sounds/impact_explosion_03.mp3", Speed = 1.6, Volume = 0.7 },
 		},
 		-- Se pega a la primera superficie y salta cuando un rival se acerca.
 		Mine = {
@@ -266,8 +262,6 @@ return {
 			Zoom = 45,
 			TargetZoom = 45,
 			GravityScale = 0,
-			-- Provisional: la explosión incluida en Roblox, más aguda.
-			Sound = { Id = "rbxasset://sounds/impact_explosion_03.mp3", Speed = 3, Volume = 0.8 },
 		},
 		-- Zone deja una zona que daña mientras dura. Damage es por segundo y dos zonas del
 		-- mismo tipo no suman. Height se mide desde el suelo hasta el centro del cuerpo.
@@ -400,8 +394,6 @@ return {
 			Zoom = 3,
 			TargetZoom = 3,
 			GravityScale = 0,
-			-- Provisional: la explosión incluida en Roblox, más aguda.
-			Sound = { Id = "rbxasset://sounds/impact_explosion_03.mp3", Speed = 4, Volume = 0.22 },
 		},
 		-- Más daño y más balas que la Uzi, pero tarda en girar y se abre más.
 		Gatling = {
@@ -417,7 +409,6 @@ return {
 			Zoom = 3,
 			TargetZoom = 3,
 			GravityScale = 0,
-			Sound = { Id = "rbxasset://sounds/impact_explosion_03.mp3", Speed = 3.2, Volume = 0.26 },
 		},
 		Flamethrower = {
 			Label = "Lanzallamas",

@@ -2,6 +2,7 @@ local RunService = game:GetService("RunService")
 local Players = game:GetService("Players")
 local Input = game:GetService("UserInputService")
 local Config = require(game.ReplicatedStorage.Shared.Config.Combat)
+local Mixer = require(script.Parent.Parent.Audio.Mixer)
 local weaponZoom = 0
 local SCOPE = 15 -- Desde este zoom, el ratón se frena en proporción.
 local aqua = Color3.fromRGB(57, 242, 233)
@@ -30,16 +31,6 @@ local function trail(part)
 	line.Lifetime = 0.19
 	line.Parent = a
 	return line
-end
-
-local function sound(parent, id, volume)
-	local s = Instance.new("Sound")
-	s.SoundId = "rbxassetid://" .. id
-	s.Volume = volume
-	s.RollOffMinDistance = 9
-	s.RollOffMaxDistance = 120
-	s.Parent = parent
-	return s
 end
 
 local function cable(hand, tip, width, color, transparency)
@@ -89,13 +80,12 @@ local function setup(player, character)
 	sparks.Lifetime = NumberRange.new(0.12, 0.31)
 	sparks.Size = NumberSequence.new(1.1, 0)
 	sparks.Parent = tip
-	local shoot = sound(wrist, 119530429495654, 0.48)
-	local lock = sound(wrist, 83876100741083, 0.48)
-	local release = sound(wrist, 9126229255, 0.28)
-	local wind = sound(root, 88113568272089, 0)
-	wind.Looped = true
 	local previous, age, connected = nil, 0, false
 	local localPlayer = player == Players.LocalPlayer
+	-- El viento sigue la velocidad y el trinquete, el cable que se recoge.
+	local wind = localPlayer and Mixer.loop("Wind", nil, 0)
+	local reel = localPlayer and Mixer.loop("Reel", nil, 0)
+	local cableLength, pull = nil, 0
 	local camera, baseFov, lastFov
 	local function resetCamera()
 		if
@@ -116,9 +106,9 @@ local function setup(player, character)
 		if anchor ~= previous then
 			age, connected = 0, false
 			if anchor then
-				shoot:Play()
+				Mixer.play("HookShoot", wrist, localPlayer)
 			else
-				release:Play()
+				Mixer.play("HookRelease", wrist, localPlayer)
 			end
 			core.Enabled = anchor ~= nil
 			halo.Enabled = core.Enabled
@@ -133,7 +123,7 @@ local function setup(player, character)
 			if t == 1 and not connected then
 				connected = true
 				sparks:Emit(12)
-				lock:Play()
+				Mixer.play("HookLock", anchor, localPlayer)
 			end
 		end
 		for _, line in trails do
@@ -144,15 +134,13 @@ local function setup(player, character)
 		end
 		local rush = (flying or anchor) and math.clamp((speed - 22) / 102, 0, 1) or 0
 		local alpha = 1 - math.exp(-dt * 6)
-		wind.Volume += (0.33 * rush - wind.Volume) * alpha
-		wind.PlaybackSpeed = 0.82 + 0.43 * rush
-		if wind.Volume > 0.005 then
-			if not wind.Playing then
-				wind:Play()
-			end
-		elseif wind.Playing then
-			wind:Stop()
-		end
+		wind.gain = rush
+		wind.speed = 0.82 + 0.43 * rush
+		local length = anchor and root:GetAttribute("RushLength")
+		local rate = length and cableLength and (cableLength - length) / dt or 0
+		cableLength = length
+		pull += (rate - pull) * (1 - math.exp(-dt * 12))
+		reel.gain = math.clamp((pull - 25) / 50, 0, 1)
 		if camera ~= workspace.CurrentCamera then
 			resetCamera()
 			camera = workspace.CurrentCamera
@@ -186,6 +174,10 @@ local function setup(player, character)
 			return
 		end
 		connection:Disconnect()
+		if localPlayer then
+			Mixer.stop(wind)
+			Mixer.stop(reel)
+		end
 		resetCamera()
 	end)
 end

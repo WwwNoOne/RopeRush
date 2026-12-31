@@ -379,6 +379,9 @@ local function resolveShot(player, character, shotAt)
 		victim:TakeDamage(amount)
 		if victim.Health < before then
 			character:SetAttribute("WeaponHitAt", shotAt)
+			if victim.Health <= 0 then
+				character:SetAttribute("WeaponKillAt", shotAt)
+			end
 		end
 	end
 end

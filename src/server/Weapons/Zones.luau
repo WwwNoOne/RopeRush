@@ -140,6 +140,9 @@ local function burn(player, params)
 		local shooter = hit.owner and hit.owner.Character
 		if shooter and humanoid.Health < before then
 			shooter:SetAttribute("WeaponHitAt", time())
+			if humanoid.Health <= 0 then
+				shooter:SetAttribute("WeaponKillAt", time())
+			end
 		end
 	end
 end

@@ -8,8 +8,9 @@ local Cache = {}
 
 local function process()
 	while #queue > 0 do
-		local key = table.remove(queue, 1)
-		local ok, result = pcall(Catalog.build, key)
+		local job = table.remove(queue, 1)
+		local key = job.key
+		local ok, result = pcall(job.build, key)
 		if ok and result then
 			cache[key] = result
 		else
@@ -23,10 +24,10 @@ local function process()
 end
 
 -- El marcador false evita encolar varias veces el mismo molde mientras se carga.
-function Cache.ready(key)
+function Cache.ready(key, build)
 	if cache[key] == nil then
 		cache[key] = false
-		table.insert(queue, key)
+		table.insert(queue, { key = key, build = build or Catalog.build })
 		if not building then
 			building = true
 			task.defer(process)
