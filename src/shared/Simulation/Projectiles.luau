@@ -35,59 +35,9 @@ local function body(name, size, color)
 	return part
 end
 
-local function trail(part, offset, height, lifetime, from, to)
-	local top, bottom = Instance.new("Attachment"), Instance.new("Attachment")
-	top.Name, bottom.Name = "Top", "Bottom"
-	top.Position = offset + UP * height
-	bottom.Position = offset - UP * height
-	top.Parent, bottom.Parent = part, part
-	local item = Instance.new("Trail")
-	item.Name = "Flame"
-	item.Attachment0, item.Attachment1 = top, bottom
-	item.Lifetime = lifetime
-	item.FaceCamera = true
-	item.LightEmission = 1
-	item.Color = ColorSequence.new(from, to)
-	item.Transparency = NumberSequence.new(0, 1)
-	item.Parent = part
-end
-
-local function rocketModel(size, color)
-	local part = body("Rocket", size, color)
-	trail(
-		part,
-		Vector3.new(0, 0, size.Z / 2),
-		size.Y * 0.38,
-		0.16,
-		Color3.fromRGB(255, 220, 140),
-		Color3.fromRGB(255, 90, 30)
-	)
-	local smoke = Instance.new("ParticleEmitter")
-	smoke.Name = "Smoke"
-	smoke.Texture = "rbxasset://textures/particles/smoke_main.dds"
-	smoke.Rate = 60
-	smoke.Lifetime = NumberRange.new(0.3, 0.6)
-	smoke.Speed = NumberRange.new(0, 2)
-	smoke.SpreadAngle = Vector2.new(180, 180)
-	smoke.Rotation = NumberRange.new(0, 360)
-	smoke.Size = NumberSequence.new(0.8, 2.6)
-	smoke.Transparency = NumberSequence.new(0.45, 1)
-	smoke.Color = ColorSequence.new(Color3.fromRGB(190, 186, 180))
-	smoke.Parent = part
-	return part
-end
-
-local function grenadeModel()
-	local part = body("Grenade", Vector3.one * RADIUS * 2, Color3.fromRGB(74, 112, 66))
-	part.Shape = Enum.PartType.Ball
-	trail(part, Vector3.zero, 0.2, 0.25, Color3.fromRGB(210, 255, 170), Color3.fromRGB(90, 150, 70))
-	return part
-end
-
 local function ballModel(name, size, color)
 	local part = body(name, Vector3.one * size, color)
 	part.Shape = Enum.PartType.Ball
-	trail(part, Vector3.zero, size * 0.3, 0.2, color:Lerp(Color3.new(1, 1, 1), 0.5), color)
 	return part
 end
 
@@ -104,15 +54,16 @@ local function sparkModel()
 	return part
 end
 
+-- Las estelas las dibuja cada cliente en Effects/ProjectileTrails.
 local models = {
 	Rocket = body("Rocket", Vector3.new(0.8, 0.8, 2.6), Color3.fromRGB(235, 90, 60)),
-	Broken = rocketModel(Vector3.new(0.6, 0.6, 1.9), Color3.fromRGB(240, 170, 60)),
-	Bazooka = rocketModel(Vector3.new(1.3, 1.3, 3.6), Color3.fromRGB(78, 104, 66)),
-	MiniRockets = rocketModel(Vector3.new(0.45, 0.45, 1.4), Color3.fromRGB(90, 150, 210)),
-	Seeker = rocketModel(Vector3.new(0.7, 0.7, 2), Color3.fromRGB(170, 90, 200)),
-	BounceRockets = rocketModel(Vector3.new(0.5, 0.5, 1.4), Color3.fromRGB(90, 200, 130)),
+	Broken = body("Rocket", Vector3.new(0.6, 0.6, 1.9), Color3.fromRGB(240, 170, 60)),
+	Bazooka = body("Rocket", Vector3.new(1.3, 1.3, 3.6), Color3.fromRGB(78, 104, 66)),
+	MiniRockets = body("Rocket", Vector3.new(0.45, 0.45, 1.4), Color3.fromRGB(90, 150, 210)),
+	Seeker = body("Rocket", Vector3.new(0.7, 0.7, 2), Color3.fromRGB(170, 90, 200)),
+	BounceRockets = body("Rocket", Vector3.new(0.5, 0.5, 1.4), Color3.fromRGB(90, 200, 130)),
 	Dynamite = ballModel("Dynamite", RADIUS * 2, Color3.fromRGB(200, 50, 45)),
-	Grenade = grenadeModel(),
+	Grenade = ballModel("Grenade", RADIUS * 2, Color3.fromRGB(74, 112, 66)),
 	Mine = mineModel(),
 	FloatMine = ballModel("FloatMine", 2.4, Color3.fromRGB(58, 62, 74)),
 	Cluster = ballModel("Cluster", RADIUS * 2, Color3.fromRGB(120, 78, 150)),
@@ -124,7 +75,7 @@ local models = {
 	Gas = ballModel("Gas", RADIUS * 2, Color3.fromRGB(96, 128, 62)),
 	GasFire = sparkModel(),
 	Acid = ballModel("Acid", 1, Color3.fromRGB(150, 226, 40)),
-	Banana = rocketModel(Vector3.new(0.6, 0.6, 1.8), Color3.fromRGB(250, 215, 60)),
+	Banana = body("Rocket", Vector3.new(0.6, 0.6, 1.8), Color3.fromRGB(250, 215, 60)),
 }
 
 -- Cada jugador mantiene un número limitado de minas: la nueva retira la más antigua.

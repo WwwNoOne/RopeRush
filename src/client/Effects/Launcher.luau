@@ -4,11 +4,12 @@ local RunService = game:GetService("RunService")
 local Shared = game.ReplicatedStorage.Shared
 local WeaponModel = require(Shared.WeaponModel)
 local Weapons = require(Shared.Config.Combat).Weapons
-local palette = require(Shared.Config.Effects).Molotov.Colors
 local Catalog = require(script.Parent.Parent.Weapons.Catalog)
 local Cache = require(script.Parent.Parent.Weapons.MeshCache)
-local Wave = require(script.Parent.Shockwave)
-local Fire = require(script.Parent.CelFire)
+local Burst = require(script.Parent.CelBurst)
+local Contact = require(script.Parent.Contact)
+local looks = require(Shared.Config.Effects).Weapons
+local Zone = require(script.Parent.CelZone)
 local MAX_DISTANCE = 175
 local held = {}
 local airborne = {}
@@ -27,6 +28,14 @@ local function clear(player)
 		Cache.release(item)
 	end
 	held[player] = nil
+end
+
+-- Los dibujos de la zona se cargan con el arma, antes de que caiga.
+local function prepareZone(id)
+	local zone = Weapons[id].Zone
+	if zone then
+		Zone.ready(zone.Kind, zone.Radius)
+	end
 end
 
 -- Sustituye todas las piezas a la vez. Una malla que tarda no deja un arma incompleta.
@@ -70,7 +79,9 @@ local function mount(player, character, id)
 		rpm = 0,
 	}
 	held[player] = view
-	Wave.prepare(id)
+	Burst.prepare(id)
+	prepareZone(id)
+	Contact.prepare(looks[id])
 	WeaponModel.visual[character] = view
 	return view
 end
@@ -156,15 +167,8 @@ local function track(part)
 	local id = part:GetAttribute("Weapon")
 	local key = Catalog.flying[id]
 	if key and not airborne[part] then
-		Wave.prepare(id)
-		if id == "Molotov" then
-			local trail = part:FindFirstChild("Flame")
-			if trail then
-				trail.Color = ColorSequence.new(palette.Core, palette.Orange)
-				trail.LightInfluence = 0
-				trail.WidthScale = NumberSequence.new(1, 0)
-			end
-		end
+		Burst.prepare(id)
+		prepareZone(id)
 		airborne[part] = { key = key, id = id }
 	end
 end
@@ -215,7 +219,7 @@ local function drawProjectile(part, state, camera)
 	end
 	visual.CFrame = cf
 	if state.id == "Molotov" then
-		Fire.wick(state, cf, visual)
+		Zone.wick(state, cf, visual)
 	end
 	if part:GetAttribute("ArmAt") or part:GetAttribute("ExplodeAt") then
 		local lit = part.Material == Enum.Material.Neon

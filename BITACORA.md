@@ -16,6 +16,27 @@ Historial del proyecto, con lo más reciente arriba. No se reescriben entradas a
 
 ---
 
+## 31/12/2026 — Efectos dibujados en todo el arsenal (Claude Code)
+
+**Implementado:**
+- `src/client/Effects/CelArt.luau`: dibujos planos por código con paleta: llama, anillo, charco, burbuja, estrella, salpicadura, nube de cómic en cinco tiempos, bocanada, piezas sueltas, fogonazo, impacto y traza. Sin texturas ni assets subidos.
+- `CelBurst.luau` (sustituye a `Shockwave`): las 20 explosiones con estrella, nube, anillo y piezas propias de cada arma. El anillo llega al radio de daño. Las aperturas sin daño no lo llevan.
+- `CelZone.luau` (sustituye a `CelFire`): fuego, charco de ácido con burbujas y nube de gas. El napalm usa cuatro sectores en lugar de ocho.
+- `ProjectileTrails.luau`: estela en todo lo que explota al volar, salvo las minas de pared, con llama y bocanadas en los cohetes. `Contact.luau` y `Shot.luau`: fogonazos, trazas, impactos y lanzallamas con dibujos reutilizados.
+- `src/shared/Simulation/Projectiles.luau`: se quitaron las estelas y el humo antiguos de las piezas. El vuelo, el daño y los radios no cambian.
+- `scripts/vfx-bench.luau`: cuenta los disparos visibles, porque ya no se crea una pieza por bala.
+
+**Decisiones del usuario:** pidió hacer los efectos con el ejemplo de la Molotov como estilo visual. Los colores, las siluetas y el alcance (explosiones, zonas, estelas y disparos) los decidió Claude Code.
+
+**Errores y soluciones:**
+- La nube al disolverse parecía un collar de cuentas → se cambió por jirones que se rompen y encogen.
+- La primera bocanada de la bazuca tapaba la mira → no se suelta humo a menos de 24 studs de la cámara (`PuffClear`).
+- El cliente se bloqueaba en una prueba → las piezas de muestra se creaban en el cliente sin velocidad y la simulación intentaba predecirlas → se crean en el servidor. No afecta al juego.
+
+**Probado:** en Studio con un jugador. Las 20 explosiones lanzadas sin errores y 16 revisadas en capturas, sobre fondo claro u oscuro. Sin captura: aperturas de Bananas, Napalm y Gas, y el trozo de napalm. Fuego, ácido y gas en el suelo; la nube de gas mide 13,9 studs para un radio de daño de 13. Disparos reales con Lanzallamas, Gatling, Bananas, Ácido y Bazuca. Banco: 16,67 ms por fotograma, peor de 19,4 ms, y mismo recuento de efectos tras 100 explosiones. Pasaron StyLua, Selene y Rojo.
+
+**Pendiente:** visto bueno del usuario, varios jugadores y móvil. La primera tanda de explosiones suma unos 130 MB a la memoria total de Studio, de los que las categorías de Roblox explican unos 11. No vuelve a crecer, pero la causa no está confirmada: medir en un móvil real.
+
 ## 31/12/2026 — Música de partida y sonido de inicio (Claude Code)
 
 **Implementado:**

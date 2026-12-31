@@ -3,7 +3,7 @@ local TweenService = game:GetService("TweenService")
 local Config = require(game.ReplicatedStorage.Shared.Config.Combat)
 local TEXTURES = "rbxasset://textures/particles/"
 local Pool = require(script.Parent.EffectPool)
-local Fire = require(script.Parent.CelFire)
+local Cel = require(script.Parent.CelZone)
 local rates = require(game.ReplicatedStorage.Shared.Config.Effects).ZoneRates
 local UP = Vector3.yAxis
 local rgb = Color3.fromRGB
@@ -37,12 +37,12 @@ end
 
 local function update(dt)
 	local now = os.clock()
-	-- Si el jugador entra con una zona ya activa, mostrar el fuego básico
+	-- Si el jugador entra con una zona ya activa, mostrar la versión básica
 	-- hasta que el cliente termine de preparar los dibujos.
-	if next(waiting) and Fire.prepare() then
-		for model, zone in waiting do
+	for model, zone in waiting do
+		if Cel.ready(zone.kind, zone.radius) then
 			model:ClearAllChildren()
-			Fire.place(zone.center, zone.radius, model)
+			Cel.place(zone.kind, zone.center, zone.radius, model)
 			waiting[model] = nil
 		end
 	end
@@ -182,7 +182,7 @@ end
 
 local function dissolve(model)
 	waiting[model] = nil
-	if Fire.remove(model) then
+	if Cel.remove(model) then
 		return
 	end
 	for _, item in model:GetDescendants() do
@@ -202,7 +202,7 @@ return function()
 	folder.Parent = workspace
 	local elapsed = 0
 	game:GetService("RunService").Heartbeat:Connect(function(dt)
-		Fire.step(os.clock())
+		Cel.step(os.clock())
 		elapsed += dt
 		if elapsed >= rates.Interval then
 			update(elapsed)
@@ -221,13 +221,10 @@ return function()
 		end
 		local model = Instance.new("Model")
 		model.Name = part.Name
-		if part:GetAttribute("Weapon") == "Molotov" then
-			if not Fire.place(part.Position, weapon.Zone.Radius, model) then
-				waiting[model] = { center = part.Position, radius = weapon.Zone.Radius }
-				build.Fire(part.Position, weapon.Zone, model)
-			end
-		else
-			build[weapon.Zone.Kind](part.Position, weapon.Zone, model)
+		local zone = weapon.Zone
+		if not Cel.place(zone.Kind, part.Position, zone.Radius, model) then
+			waiting[model] = { kind = zone.Kind, center = part.Position, radius = zone.Radius }
+			build[zone.Kind](part.Position, zone, model)
 		end
 		model.Parent = folder
 		shown[part] = model

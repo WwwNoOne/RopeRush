@@ -72,8 +72,6 @@ local add = workspace.DescendantAdded:Connect(function(o)
 	if
 		o:IsDescendantOf(workspace.ExplosionEffects)
 		or o:FindFirstAncestor("ShotEffects")
-		or o.Name == "ShotTrace"
-		or o.Name == "ShotSpark"
 		or o:IsDescendantOf(stage)
 	then
 		active[o] = true
@@ -98,8 +96,19 @@ local function snapshot()
 		memory = stats:GetTotalMemoryUsageMb(),
 	}
 end
+-- Los disparos reutilizan sus dibujos: se cuentan los visibles, no los creados.
+local function drawn()
+	local count = 0
+	for _, part in workspace.ShotEffects:GetChildren() do
+		if part.Transparency < 1 then
+			count += 1
+		end
+	end
+	return count
+end
 local function run()
 	added, high = 0, live
+	local visible = 0
 	local times = {}
 	local result = { start = snapshot(), cpu = 0, gpu = 0 }
 	local peak = result.start.instances
@@ -124,14 +133,17 @@ local function run()
 		result.cpu += stats.RenderCPUFrameTime * 1000
 		result.gpu += stats.RenderGPUFrameTime * 1000
 		peak = math.max(peak, stats.InstanceCount)
+		visible = math.max(visible, drawn())
 		mem = math.max(mem, stats:GetTotalMemoryUsageMb())
 	until elapsed >= 1 and shots == 15 and hits == 10
 	table.sort(times)
 	result.ms = 1000 * elapsed / frames
 	result.p95 = times[math.ceil(frames * 0.95)]
+	result.worst = times[frames]
 	result.cpu /= frames
 	result.gpu /= frames
-	assert(added >= 60, "Faltan trazas o sonidos de las Gatling")
+	assert(visible >= 4, "Faltan fogonazos, trazas o impactos de las Gatling")
+	result.visible = visible
 	result.added = added
 	result.high = high
 	result.peak = peak

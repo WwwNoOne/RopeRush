@@ -10,9 +10,9 @@ local Sounds = require(Shared.Config.Sounds)
 local Mixer = require(script.Parent.Parent.Audio.Mixer)
 local AWAY = CFrame.new(0, 5000, 0)
 local UP = Vector3.yAxis
+local studio = RunService:IsStudio()
 local Pool = require(script.Parent.EffectPool)
-local Fire = require(script.Parent.CelFire)
-local Wave = require(script.Parent.Shockwave)
+local Burst = require(script.Parent.CelBurst)
 local profileFor = require(script.Parent.BurstProfiles)
 local folder = Instance.new("Folder")
 folder.Name = "ExplosionEffects"
@@ -48,19 +48,12 @@ local function createBurst(profile)
 	light.Enabled = false
 	light.Parent = part
 
-	local layers = {}
-	for i, layer in profile.Layers do
-		layers[i] = Pool.emitter(part, layer.Name, layer.Props)
-	end
-	return { part = part, flash = flash, light = light, layers = layers }
+	return { part = part, flash = flash, light = light, layers = {} }
 end
 
 local function resetBurst(slot)
-	Fire.clear(slot)
+	Burst.clear(slot)
 	slot.flash.Transparency = 1
-	if slot.ring then
-		slot.ring.Transparency = 1
-	end
 	if slot.light.Enabled then
 		slot.light.Enabled = false
 		Pool.light(false)
@@ -74,13 +67,21 @@ local bursts = Pool.new(Pool.limits.BurstSlots, createBurst, resetBurst)
 -- Las capas arrancan en distintos momentos. Cada foco guarda su propio reloj,
 -- incluso si otras explosiones llegan entre dos fotogramas.
 local function updateBurst(slot, now)
-	-- Al congelar las partículas en Studio, conservar también el aro y el destello.
-	if RunService:IsStudio() and slot.layers[1].object.TimeScale == 0 then
-		return true
-	end
 	local age = now - slot.start
-	Wave.draw(slot, age)
+	-- En Studio, el atributo Congelar fija la edad para revisar un dibujo con calma.
+	local frozen = studio and folder:GetAttribute("Congelar")
+	if frozen then
+		age = math.min(age, frozen)
+	end
 	local profile = slot.profile
+	local whole = Burst.time(profile)
+	if slot.drawn then
+		if age < whole then
+			Burst.draw(slot, age)
+		else
+			Burst.clear(slot)
+		end
+	end
 	if slot.flash.Transparency < 1 then
 		local t = math.min(1, age / profile.FlashTime)
 		slot.flash.Size = Vector3.one * slot.size * (1 - 0.7 * (1 - t) ^ 3)
@@ -95,8 +96,8 @@ local function updateBurst(slot, now)
 		end
 	end
 	local active = false
-	for i, layer in profile.Layers do
-		local channel = slot.layers[i]
+	for i, channel in slot.layers do
+		local layer = profile.Layers[i]
 		Pool.expire(channel, now, false)
 		if not channel.sent and age >= layer.Delay then
 			channel.sent = true
@@ -111,7 +112,7 @@ local function updateBurst(slot, now)
 			active = true
 		end
 	end
-	return active or age < profile.Wave.Time or age < profile.LightTime
+	return active or age < whole or age < profile.LightTime
 end
 local debris, cursor = {}, 0
 local ground = RaycastParams.new()
@@ -274,6 +275,15 @@ return function()
 		burst.tier = tier
 		burst.radius = radius
 		burst.angle = math.random() * math.pi
+		burst.spin = (math.random() - 0.5) * 0.5
+		burst.normal = normal
+		-- Mientras faltan los moldes, o si no hay permiso de mallas, quedan las partículas.
+		burst.drawn = Burst.ready(profile)
+		if not burst.drawn and #burst.layers == 0 then
+			for i, layer in profile.Layers do
+				burst.layers[i] = Pool.emitter(burst.part, layer.Name, layer.Props)
+			end
+		end
 		burst.power = math.clamp(radius / 11, 0.3, 1)
 		burst.size = radius * profile.FlashScale * profile.Scale
 		burst.part.CFrame = CFrame.lookAlong(
@@ -281,12 +291,12 @@ return function()
 			normal
 		) * CFrame.Angles(-math.pi / 2, 0, 0)
 		burst.flash.CFrame = CFrame.new(position)
-		burst.flash.Transparency = 0.38
+		burst.flash.Transparency = burst.drawn and 1 or 0.38
 		if tier == 1 and profile.Brightness > 0 then
 			burst.light.Enabled = Pool.light(true, priority)
 		end
 		for _, channel in burst.layers do
-			channel.sent = false
+			channel.sent = burst.drawn
 		end
 		updateBurst(burst, now)
 		if weapon.Explosion.Crater and tier < 3 then
