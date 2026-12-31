@@ -1,0 +1,26 @@
+-- Retroceso y giro de recarga relativos a Misil. El tiempo viene de Combat.
+-- Throw mide la amplitud al armar el brazo. Las minas se lanzan por debajo.
+return {
+	Rocket = { Kick = 1, Load = 1 },
+	Bazooka = { Kick = 1.42, Load = 1.12 },
+	Broken = { Kick = 1.16, Load = 0.91 },
+	Seeker = { Kick = 0.83, Load = 0.85 },
+	BounceRockets = { Kick = 0.55 },
+	MiniRockets = { Kick = 0.44 },
+	Gatling = { Kick = 0.14, Heavy = true },
+	Uzi = { Kick = 0.28 },
+	Flamethrower = { Kick = 0.06, Heavy = true },
+	Shotgun = { Kick = 1.36, Load = 0.47 },
+	Sniper = { Kick = 0.98, Load = 0.34 },
+	HandCannon = { Kick = 1.82, Load = 0.78 },
+	Grenade = { Throw = 1 },
+	Dynamite = { Throw = 0.84 },
+	Chiquita = { Throw = 1.14 },
+	Cluster = { Throw = 1.03 },
+	Napalm = { Throw = 0.91 },
+	Gas = { Throw = 0.94 },
+	Acid = { Throw = 0.8 },
+	Molotov = { Throw = 1.08 },
+	Mine = { Throw = 0.85, Low = true },
+	FloatMine = { Throw = 1.08, Low = true },
+}

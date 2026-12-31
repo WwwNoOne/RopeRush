@@ -7,6 +7,7 @@ require(Shared:WaitForChild("Simulation")).Start()
 local setWeaponZoom = require(script.Effects.Flight)()
 require(script.Effects.Explosion)()
 require(script.Effects.Grenade)()
+task.spawn(require(script.Effects.Launcher))
 require(script.Effects.TeamOutline)()
 require(script.Effects.Laser)()
 task.spawn(require(script.Effects.Zones))
@@ -135,7 +136,7 @@ local function faceForward(spawned)
 end
 player.CharacterAdded:Connect(faceForward)
 
-RunService:BindToRenderStep("RushAim", Enum.RenderPriority.Camera.Value + 1, function()
+RunService:BindToRenderStep("RushAim", Enum.RenderPriority.Camera.Value + 2, function()
 	local touch = Input.PreferredInput == Enum.PreferredInput.Touch
 	hook.Visible = touch
 	float.Visible = touch

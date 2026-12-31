@@ -2,7 +2,7 @@
 
 Contexto vigente para retomar el trabajo. El historial está en `BITACORA.md`.
 
-**Última actualización:** 30/12/2026
+**Última actualización:** 31/12/2026
 
 ## Dónde estamos
 
@@ -13,6 +13,7 @@ Fases 1 (movimiento) y 2 (destrucción y combate) con base jugable. Fase 3 (prim
 | Gancho, planeo y paredes | Escalada libre, impulsos, bordes y recogida de cable probados en Studio con teclado. Falta validar la sensación con el usuario, táctil y mando | `src/shared/Simulation/PlayerMovement.luau`, `WallGrip.luau`, `WallSurface.luau`, `src/shared/Config/Movement.luau`, `src/shared/Grapple` |
 | Animación de vuelo | Implementada por Codex | `src/shared/Simulation/FlightAnimation.luau`, `src/shared/FlightPoses.luau` |
 | Armas | Veintidós: `Rocket`, `Grenade`, `Shotgun`, `Broken`, `Bazooka`, `HandCannon`, `Mine`, `FloatMine`, `Cluster`, `Chiquita`, `Sniper`, `Molotov`, `Napalm`, `Gas`, `Acid`, `Uzi`, `Gatling`, `Flamethrower`, `MiniRockets`, `Seeker`, `BounceRockets` y `Dynamite`, con cambio de arma, zoom y guía. Probadas en Studio en PC. `Pulse` queda en la configuración | `src/shared/Simulation/Combat.luau`, `Projectiles.luau`, `src/shared/Config/Combat.luau`, `src/shared/WeaponPath.luau`, `WeaponModel.luau`, `src/server/Weapons`, `src/client/Effects`, `src/client/UI/WeaponBar.luau` |
+| Modelos y animaciones | Misil aprobado. Las 22 armas de `Loadout` tienen modelo, poses R15 y gestos de disparo o lanzamiento. De 1 a 3 mallas por arma, entre 384 y 2.044 triángulos. Equipado y disparo de las 22 en Studio. Visibilidad remota y cambio de detalle comprobados con dos clientes | `src/client/Weapons`, `src/client/Effects/Launcher.luau`, `src/shared/Config/WeaponPoses.luau`, `src/shared/Simulation/LauncherPose.luau` |
 | Mapa de pruebas | Listo | `scripts/build-greybox.luau` → `maps/Greybox.rbxm` → `Workspace.Greybox` |
 | Subida de assets | Script listo y clave con permiso `asset` de lectura y escritura. Ninguna subida real hecha | `scripts/upload-asset.sh` |
 | Destrucción | Corte recto y reinicio del mapa, probados en Studio con un jugador | `src/server/Destruction/Destruction.luau`, `src/shared/Config/Destruction.luau` |
@@ -43,7 +44,7 @@ El joystick táctil controla el agarre y la escalada. Usar el salto nativo para 
 
 - Place `74659026007805`, universo `10797116446`. `AuthorityMode` está en `Server`.
 - El usuario configuró el autoguardado del place en la nube de Roblox.
-- Git: el trabajo está en la rama local `desarrollo`, sin subir a GitHub.
+- Git: el trabajo está en la rama `desarrollo`, subida a GitHub (`origin/desarrollo`). El repositorio es público.
 - Rojo: `localhost:34872`. Si cambias `default.project.json`, reinicia `rojo serve`.
 - Alcance del gancho: 195 studs. Carrera: 26 studs/s. Un salto normal cubre unos 14 studs.
 - Escalada sin límite a 22 studs/s, lateral a 18, salto vertical a 58. Borde en 0,22 s. La cara soltada se bloquea 0,3 s. Recogida de cable a 82 studs/s.
@@ -51,6 +52,7 @@ El joystick táctil controla el agarre y la escalada. Usar el salto nativo para 
 - El impulso del gancho se gana con el tiempo: tirón completo cada 0,9 s (o tras suelo o pared) e impulso al soltar tras 0,35 s sujeto. Repetir clics no debe ser mejor que balancearse.
 - Gravedad en vuelo: 144 al subir y 230 al bajar. Solo el botón de planear da caída suave (19 studs/s).
 - `Rocket`: 150 studs/s, alcance 400, recarga 1,2 s, radio 11, 70 de daño en el centro, 30 % a uno mismo, empuje 92. El cráter mide 14 studs.
+- `Weapons/Catalog` define geometría, escala y salida visual de las armas y sus proyectiles. `MeshCache` construye los moldes locales bajo demanda, uno a la vez. `Geometry` libera cada `EditableMesh` al convertirla en contenido fijo. Las piezas simples del servidor quedan de respaldo durante la carga, a distancia o si faltan memoria o permisos. No se han subido assets.
 - `Grenade`: 115 studs/s, mecha de 3 s, recarga 1,4 s, radio 12, 75 de daño en el centro, 50 % a uno mismo. Ranuras en `Loadout`; añadir un arma requiere su entrada en `Weapons`, en `MODELS` de `WeaponService` y, si vuela, en `models` de `Projectiles`.
 - `Shotgun`: instantánea, 9 perdigones de 10 de daño, dispersión de 5°, alcance 90, recarga 1 s. No rompe el escenario.
 - Destrucción: el motor resuelve más o menos un corte por fotograma. Usar piezas destruibles grandes, una por pared. En Studio, `ServerStorage.ResetMap:Fire()` reconstruye el mapa.
@@ -67,11 +69,12 @@ El joystick táctil controla el agarre y la escalada. Usar el salto nativo para 
 - Ronda: se entra pisando `JoinPad`. En Studio basta un jugador. Para adelantar una prueba, cambiar `EndsAt` de `ReplicatedStorage.RoundState` en el servidor.
 - En la partida se lleva la primera arma de `Loadout` y una de paquete. Fuera de ella, todo `Loadout` sin límite. Para que un arma salga en paquetes, añadirla a `Contents` en `Config/Pickups.luau`.
 - Colina: un punto por segundo de control sin rivales, meta de 100. `RoundState.Hill` indica quién la tiene.
-- Prueba con varios jugadores: desde Edit, `StudioTestService:ExecuteMultiplayerTestAsync(2)` dentro de `task.spawn`. Servidor y clientes aparecen en `list_roblox_studios` sin nombre, pero responden a `execute_luau`. `AddPlayers` añade más y `EndTest` lo cierra todo; ambos se llaman desde el servidor. Con cuatro clientes la memoria del equipo queda justa.
+- Prueba con varios jugadores desde Edit con `StudioTestService:ExecuteMultiplayerTestAsync(2, {})` dentro de `task.spawn`. Esta versión requiere el segundo argumento. Servidor y clientes aparecen en `list_roblox_studios` sin nombre, pero responden a `execute_luau`. `AddPlayers` añade más y `EndTest` lo cierra todo. Ambos se llaman desde el servidor. Con cuatro clientes la memoria del equipo queda justa.
 - `CharacterAutoLoads` está desactivado por código: solo `RoundService` crea personajes.
 - Etiquetas del mapa: `JoinPad`, `Permanent`, `Destructible`, `SwingTarget`, `PickupSpawn`, `HillZone`, `TeamSpawn`, `WeaponTarget`. Atributo `NoGrapple`.
 - El aviso de consola del asset `203785492` viene del plugin de Rojo, no del juego. Se puede ignorar.
 - `assets/images/VAIVÉN_ Arena de ganchos.png` es la referencia visual y de HUD.
+- `assets/images/weapons/` contiene 5 hojas de referencia visual para modelado 3D (vistas 3/4 y perfiles ortográficos) de las 22 armas implementadas, pendientes de revisión del usuario.
 
 ## Decisiones vigentes del usuario
 
@@ -84,7 +87,7 @@ El joystick táctil controla el agarre y la escalada. Usar el salto nativo para 
 - Las pruebas de física, armas y mecánicas iniciales se hacen en un mapa greybox.
 - El arma controla el zoom y la guía de trayectoria sin botón de apuntado independiente.
 - Codex y Claude Code trabajan sobre el mismo repositorio, con bitácora y memoria compartidas.
-- Lo visual lo lleva otro agente. En las armas, Claude Code se ocupa del comportamiento y deja modelos y efectos provisionales.
+- Lo visual y los sonidos los lleva otro agente. En las armas, Claude Code se ocupa del comportamiento y deja modelos, efectos y sonidos provisionales. Puntos de entrada: `MODELS` en `WeaponService.luau`, `models` en `Projectiles.luau`, `Sound` en `Config/Combat.luau` y `src/client/Effects`.
 
 ## Por decidir
 
@@ -94,8 +97,12 @@ El joystick táctil controla el agarre y la escalada. Usar el salto nativo para 
 ## Pendiente
 
 1. Validar movimiento y puntería en multijugador con latencia, en táctil y en mando físico.
-2. Hacer que las dianas `WeaponTarget` reaccionen y añadir sonidos de disparo y rebote. Los modelos de las armas son provisionales.
-3. Recorrer el circuito completo de balanceo.
-4. Decidir si se pueden doblar esquinas trepando; ahora el jugador se detiene en el canto.
+2. Sonidos y efectos visuales del arsenal, a cargo del otro agente. Los modelos ya están. Sin sonido propio: lanzallamas, fuego, gas, ácido, rebotes, lanzamientos, aviso de las minas y recogida de cajas. Los sonidos de disparo existentes son provisionales.
+3. Prueba de las 22 armas por el usuario y ajuste de daño, cadencia y munición en `src/shared/Config`.
+4. Hacer que las dianas `WeaponTarget` reaccionen. Verificar el permiso de mallas e imágenes en la experiencia publicada y medir el rendimiento del arsenal en móviles reales.
+5. Recorrer el circuito completo de balanceo.
+6. Decidir si se pueden doblar esquinas trepando; ahora el jugador se detiene en el canto.
+7. Botón para salir de la partida.
+8. Dieciséis armas del catálogo por hacer, incluido el misil guiado, que el usuario dejó fuera de la quinta tanda.
 
-**Siguiente paso propuesto:** una ronda real entre personas para ajustar valores y, después, la sexta tanda de armas. El misil guiado quedó aplazado.
+**Siguiente paso propuesto:** sonidos y efectos del arsenal, y después una ronda entre personas para revisar el movimiento y la legibilidad del arsenal a distancia. El teledirigido ya está en `Loadout` como `Seeker`.

@@ -47,7 +47,8 @@ end
 local FLAME_SPEED = 70
 local flares = setmetatable({}, { __mode = "k" }) -- origen -> último disparo
 local function flare(muzzle, direction, distance, weapon)
-	local source = muzzle:FindFirstChild("Flare")
+	local host = if typeof(muzzle) == "Instance" then muzzle else muzzle.body
+	local source = host:FindFirstChild("Flare")
 	if not source then
 		source = Instance.new("Attachment")
 		source.Name = "Flare"
@@ -71,7 +72,7 @@ local function flare(muzzle, direction, distance, weapon)
 		})
 		fire.Color = ColorSequence.new(Color3.fromRGB(255, 190, 90), Color3.fromRGB(214, 48, 14))
 		fire.Parent = source
-		source.Parent = muzzle
+		source.Parent = host
 	end
 	source.WorldCFrame = CFrame.lookAlong(muzzle.Position, direction)
 	local life = math.max(0.05, distance / FLAME_SPEED)
@@ -80,7 +81,7 @@ local function flare(muzzle, direction, distance, weapon)
 	local stamp = os.clock()
 	flares[source] = stamp
 	task.delay(weapon.FireInterval * 1.8, function()
-		if flares[source] == stamp then
+		if source.Parent and flares[source] == stamp then
 			source.Fire.Enabled = false
 		end
 	end)

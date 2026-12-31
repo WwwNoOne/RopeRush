@@ -274,7 +274,7 @@ La prioridad es validar el juego principal antes de dedicar tiempo a una econom�
 - Estética Roblox clásica de studs, colorida, modular y legible.
 - Utilizar los avatares de los jugadores en lugar de diseñar un personaje propio con rig complejo.
 - Construcciones basadas principalmente en primitivas y piezas reutilizables.
-- Modelos de armamento ficticio simples, con siluetas diferenciadas.
+- El Misil aprobado marca el estilo del arsenal. Formas de juguete, colores planos y siluetas distintas que se reconocen en movimiento. Las piezas móviles comunican cuándo un arma se prepara, dispara y vuelve a estar lista. El gancho tiene prioridad sobre la mano.
 - Usar partículas, brillos, colores y fragmentación visual para resaltar los efectos.
 - Mantener contraste entre elementos permanentes, terreno destruible, paquetes y objetivos.
 - Reutilizar el mismo mapa y paleta modular para el prototipo.
@@ -412,6 +412,7 @@ El MVP es una versión jugable de principio a fin, no una versión completa de t
 
 ### Cambios
 
+- **30/12/2026.** Aprobado el modelo de Misil como referencia visual para las otras 21 armas, con prioridad al rendimiento.
 - **30/12/2026.** Catálogo de armas con la mecánica de cada una, separadas en equipables y solo de paquete. Fuera Dirtball, Bat, Sickle y Teleport Orb.
 - **30/12/2026.** Destrucción por corte recto sobre piezas grandes. Solo se rompe lo marcado como destruible y lo que pierde el apoyo sigue flotando. El arsenal toma como referencia las mecánicas de Annelids y empieza por el lanzamisiles.
 - **30/12/2026.** Escalada libre, impulsos en pared y recogida de cable para llegar a lugares altos.

@@ -1,6 +1,8 @@
 local clips = require(script.Parent.Parent.FlightPoses)
 local Config = require(script.Parent.Parent.Config.Combat)
 local Mantle = require(script.Parent.Parent.Config.Movement).Mantle
+local launcherPose = require(script.Parent.LauncherPose)
+local weaponPoses = require(script.Parent.Parent.Config.WeaponPoses)
 
 local function sample(name, elapsed)
 	local frames = clips[name]
@@ -153,8 +155,13 @@ local function simulate(_, humanoid, root, _, dt)
 end
 
 -- Apunta el brazo libre tras animar el cuerpo. La cuerda conserva la mano al balancearse.
-local function pointWeapon(root, context)
+local function pointWeapon(root, humanoid, context)
 	if root:GetAttribute("RushAnchor") or not root.Parent:GetAttribute("WeaponId") then
+		return
+	end
+	local id = root.Parent:GetAttribute("WeaponId")
+	if weaponPoses[id] then
+		launcherPose(root.Parent, humanoid, context, id)
 		return
 	end
 	local recent = time() - (root.Parent:GetAttribute("WeaponShotAt") or -1)
@@ -193,7 +200,7 @@ end
 local function animate(player, humanoid, root, context, dt)
 	simulate(player, humanoid, root, context, dt)
 	if humanoid.Health > 0 and humanoid.RigType == Enum.HumanoidRigType.R15 then
-		pointWeapon(root, context)
+		pointWeapon(root, humanoid, context)
 	end
 end
 return { SimulatePlayer = animate }

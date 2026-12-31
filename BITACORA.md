@@ -16,6 +16,49 @@ Historial del proyecto, con lo más reciente arriba. No se reescriben entradas a
 
 ---
 
+## 30/12/2026 — Modelos y animaciones R15 del arsenal completo (Codex)
+
+**Implementado.** Se completaron las otras 21 armas de las cinco hojas de referencia. `src/client/Weapons` reúne formas compartidas, cuatro familias de modelos, catálogo y caché. `Effects/Launcher` dibuja el arma y los proyectiles, incluidos los fragmentos. Anima la bomba de la escopeta, el cerrojo, los cañones de la Gatling, el tambor, la antena y las recargas. `Config/WeaponPoses` y `Simulation/LauncherPose` ajustan el gesto R15 por arma, con lanzamientos altos y bajos, y ceden la mano al gancho. La trayectoria y el lanzallamas usan la boca visible. Sin cambios de daño, cadencia, munición ni física.
+
+**Decisiones del usuario.** Aprobó el prototipo de Misil y pidió continuar con el resto, con prioridad al rendimiento. Se eligieron colores por vértice, de una a tres mallas por modelo detallado y las piezas simples de respaldo a distancia.
+
+**Errores y soluciones.** Alternar armas con proyectiles en vuelo agotaba la memoria de mallas editables. Ahora se construye una sola a la vez, se convierte en contenido fijo y se libera la copia editable. Se corrigió la preparación del brazo antes de soltar una granada y se conserva el seguimiento si la predicción revierte un impacto.
+
+**Probado.** Un cliente en Studio recorrió las 22 ranuras, comprobó mallas sin colisión ni consultas, ocultación del modelo simple y disparo de cada arma. Se verificó el gesto alto de los explosivos y el bajo de las dos minas. Con dos clientes locales se comprobó que ambos veían los cambios de arma, el giro remoto de la Gatling, el láser del rival, el lanzallamas y los proyectiles de granada y mina. Al alejar y acercar la cámara se alternaron el modelo simple y el detallado. El servidor conservó únicamente las piezas simples. Pasaron StyLua, Selene y Rojo. En `build` quedan la galería de Studio, una muestra de poses y el ZIP de 22 modelos GLB estáticos más ocho geometrías adicionales de proyectiles. Las animaciones se ejecutan en Luau. Ninguna subida.
+
+**Pendiente.** Probar móviles físicos, latencia y acceso a las API de mallas en la experiencia publicada.
+
+## 30/12/2026 — Primer modelo y animaciones de Misil (Codex)
+
+**Implementado.** Lanzador y proyectil de `Rocket` basados en la primera hoja de referencias. `Weapons/Geometry` y `Weapons/Rocket` crean dos mallas de 948 y 498 triángulos con colores por vértice. `Effects/Launcher` comparte las mallas entre copias locales, usa la geometría simple para personajes lejanos y sincroniza la recarga con `FireInterval`. `LauncherPose` anima el brazo derecho en reposo, encare, retroceso y recarga. El arma pasa a la espalda con el gancho. `WeaponModel` aporta la salida visual de la guía. `Combat` identifica el arma del último disparo para evitar recargas falsas al cambiar de ranura.
+
+**Decisiones del usuario.** Priorizar la optimización y revisar un modelo antes de seguir. Se eligió Misil por ser el arma inicial. Diseño y escala pendientes de aprobación.
+
+**Errores y soluciones.** Se corrigieron el contorno de la sonrisa y la separación del lanzador respecto a la cabeza. El modelo se quedaba unido a la mano al morir y ahora se retira de inmediato. El grabador de Studio devolvió `NoDeviceSupport`. Se montó la muestra con capturas de Studio a partir de las poses registradas en Play, con repetición lenta.
+
+**Probado.** En Studio con un jugador, alineación al apuntar, salida del misil, recarga, cambio a granada y vuelta, gancho, muerte sin mallas restantes y reaparición con una copia de cada malla. Pasaron StyLua, Selene y Rojo. Se verificaron estructura y recuento de triángulos del GLB estático. Muestras locales `build/VAIVEN-Misil.jpg`, `.mp4` y `.glb`.
+
+**Pendiente.** Revisión del usuario antes de las otras 21 armas. Comprobar rendimiento en móvil, visualización remota y permiso de `EditableMesh` en la experiencia publicada. Se mantienen las piezas originales como respaldo. Sin subidas.
+
+## 30/12/2026 — Hojas de referencia 3D para las 22 armas (Antigravity)
+
+**Implementado:**
+- Cinco hojas de concepto y referencia para modelado 3D (vistas 3/4 y perfiles ortográficos) en `assets/images/weapons/`, cubriendo las 22 armas implementadas en `Config/Combat.luau`:
+  - `01_lanzadores_pesados.jpg`: Misil, Bazuca, Misil roto y Teledirigido.
+  - `02_automaticas_cohetes.jpg`: Minicohetes, Rebotadores, Uzi y Gatling.
+  - `03_fuego_precision.jpg`: Escopeta, Cañón de mano, Francotirador y Lanzallamas.
+  - `04_explosivos_minas.jpg`: Granada, Dinamita, Mina, Mina flotante y Racimo (con mini-bomba).
+  - `05_bananas_quimicos.jpg`: Bananas (con banana individual), Molotov, Napalm (con gota), Gas venenoso y Ácido.
+- Diseño basado en la paleta y estética de `assets/images/VAIVÉN_ Arena de ganchos.png` con caracterización propia inspirada en las mecánicas de Annelids.
+
+**Decisiones del usuario:** pidió material visual con caracterización propia para poder modelar las armas inspiradas en Annelids. Los diseños propuestos en las hojas quedan pendientes de validación o ajuste por parte del usuario.
+
+**Errores y soluciones:** ninguno.
+
+**Probado:** inspección visual de las 5 hojas generadas (alineación de vistas, ortografía en español y coherencia de paleta). Sin cambios en código ni en el mapa; no requiere pruebas en Studio.
+
+**Pendiente:** aprobación de diseños por el usuario, posibles vistas ortográficas individuales de 4 ángulos para Blender y hojas para las armas futuras del GDD que aún no están implementadas.
+
 ## 30/12/2026 — Teledirigido, rebotadores, dinamita y prueba general de armas (Claude Code)
 
 **Implementado:**
