@@ -233,7 +233,7 @@ return {
 			Bounce = 0.35,
 			Friction = 0.6,
 			RestSpeed = 9,
-			Fragments = { Weapon = "Banana", Count = 5 },
+			Fragments = { Weapon = "Banana", Count = 6 },
 			Explosion = { Radius = 4, Damage = 0, MinFactor = 0, SelfFactor = 0, Push = 0 },
 		},
 		Banana = {
@@ -242,7 +242,7 @@ return {
 			FriendlyFire = false,
 			GravityScale = 0.6,
 			Explosion = {
-				Radius = 12,
+				Radius = 16,
 				Damage = 75,
 				MinFactor = 0.25,
 				SelfFactor = 0.5,
@@ -342,7 +342,7 @@ return {
 			Zone = {
 				Kind = "Gas",
 				Cloud = true, -- Esfera en el aire, no un charco.
-				Radius = 13,
+				Radius = 18,
 				Life = 8,
 				Damage = 12,
 				SelfFactor = 0.5,
@@ -359,7 +359,7 @@ return {
 			Bounce = 0,
 			Friction = 0,
 			RestSpeed = 0,
-			Explosion = { Radius = 15, Damage = 55, MinFactor = 0.4, SelfFactor = 0.5, Push = 75 },
+			Explosion = { Radius = 20, Damage = 55, MinFactor = 0.4, SelfFactor = 0.5, Push = 75 },
 		},
 		-- Charco bajo: se evita saltando o trepando.
 		Acid = {
